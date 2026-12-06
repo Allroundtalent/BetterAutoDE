@@ -8,7 +8,7 @@ import com.simoneluconi.betterauto.phone.PhoneCountry
 import java.util.Locale
 
 /** The language voice commands are heard and answered in. */
-enum class VoiceLanguage { AUTO, ITALIAN, ENGLISH }
+enum class VoiceLanguage { AUTO, GERMAN, ITALIAN, ENGLISH }
 
 /** How dates, times and numbers are written. */
 enum class FormatRegion { AUTO, ITALY, US, UK }
@@ -20,12 +20,13 @@ enum class FormatRegion { AUTO, ITALY, US, UK }
  */
 object AppLocales {
     /** What [com.simoneluconi.betterauto.voice.CommandParser] understands. */
-    private val VoiceLanguages = setOf("it", "en")
+    private val VoiceLanguages = setOf("de", "it", "en")
 
     fun voice(choice: VoiceLanguage, phone: List<Locale>, country: String): Locale = when (choice) {
+        VoiceLanguage.GERMAN -> Locale.GERMANY
         VoiceLanguage.ITALIAN -> Locale.ITALY
         VoiceLanguage.ENGLISH -> phone.firstOrNull { it.language == "en" } ?: Locale.US
-        VoiceLanguage.AUTO -> smart(phone, country) { it.language in VoiceLanguages } ?: Locale.US
+        VoiceLanguage.AUTO -> smart(phone, country) { it.language in VoiceLanguages } ?: Locale.GERMANY
     }
 
     fun formats(choice: FormatRegion, phone: List<Locale>, country: String): Locale = when (choice) {

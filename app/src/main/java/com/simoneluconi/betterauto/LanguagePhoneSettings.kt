@@ -24,7 +24,8 @@ import java.util.Locale
  * which picks the phone's language of the SIM's country, and Auto says what it picked.
  */
 
-private fun language(locale: Locale) = locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+private fun language(locale: Locale, displayLocale: Locale = Locale.GERMAN) =
+    locale.getDisplayLanguage(displayLocale).replaceFirstChar { it.titlecase(displayLocale) }
 
 /** What the voice uses now, for the settings home and the Auto chip. */
 @Composable
@@ -34,7 +35,7 @@ internal fun voiceLanguageSummary(): String {
     val voice by settings.voiceLanguage.collectAsStateWithLifecycle()
     val ui = LocalConfiguration.current.locales[0]
     val picked = remember(ui, voice) { AppLocales.voice(voice, AppLocales.phoneLocales(), PhoneCountry.of(context)) }
-    return if (voice == VoiceLanguage.AUTO) "${stringResource(R.string.option_auto)} · ${language(picked)}" else language(picked)
+    return if (voice == VoiceLanguage.AUTO) "${stringResource(R.string.option_auto)} · ${language(picked, ui)}" else language(picked, ui)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -49,9 +50,10 @@ internal fun VoiceLanguageSettings() {
     val auto = stringResource(R.string.option_auto)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val autoVoice = AppLocales.voice(VoiceLanguage.AUTO, phone, country)
-        Chip("$auto · ${language(autoVoice)}", selected = voice == VoiceLanguage.AUTO) { settings.setVoiceLanguage(VoiceLanguage.AUTO) }
-        Chip(language(Locale.ITALIAN), selected = voice == VoiceLanguage.ITALIAN) { settings.setVoiceLanguage(VoiceLanguage.ITALIAN) }
-        Chip(language(Locale.ENGLISH), selected = voice == VoiceLanguage.ENGLISH) { settings.setVoiceLanguage(VoiceLanguage.ENGLISH) }
+        Chip("$auto · ${language(autoVoice, ui)}", selected = voice == VoiceLanguage.AUTO) { settings.setVoiceLanguage(VoiceLanguage.AUTO) }
+        Chip(language(Locale.GERMAN, ui), selected = voice == VoiceLanguage.GERMAN) { settings.setVoiceLanguage(VoiceLanguage.GERMAN) }
+        Chip(language(Locale.ITALIAN, ui), selected = voice == VoiceLanguage.ITALIAN) { settings.setVoiceLanguage(VoiceLanguage.ITALIAN) }
+        Chip(language(Locale.ENGLISH, ui), selected = voice == VoiceLanguage.ENGLISH) { settings.setVoiceLanguage(VoiceLanguage.ENGLISH) }
     }
 }
 
@@ -68,7 +70,7 @@ internal fun FormatSettings() {
     fun region(locale: Locale) = locale.getDisplayCountry(ui)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val autoFormats = AppLocales.formats(FormatRegion.AUTO, phone, country)
-        Chip("$auto · ${region(autoFormats).ifEmpty { language(autoFormats) }}", selected = formats == FormatRegion.AUTO) {
+        Chip("$auto · ${region(autoFormats).ifEmpty { language(autoFormats, ui) }}", selected = formats == FormatRegion.AUTO) {
             settings.setFormatRegion(FormatRegion.AUTO)
         }
         Chip(region(Locale.ITALY), selected = formats == FormatRegion.ITALY) { settings.setFormatRegion(FormatRegion.ITALY) }
