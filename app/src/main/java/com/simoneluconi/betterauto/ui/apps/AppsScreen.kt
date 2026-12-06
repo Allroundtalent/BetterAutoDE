@@ -93,8 +93,8 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
             CarLabel(stringResource(R.string.nav_apps), 26.sp, colors.text, weight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (reorderMode && customOrder.isNotEmpty()) {
-                    Box(Modifier.carClickable(RoundedCornerShape(16.dp), "Reset") { settings.resetCustomAppOrder() }.background(colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                        CarLabel("Reset", 16.sp, colors.text2, weight = FontWeight.Bold)
+                    Box(Modifier.carClickable(RoundedCornerShape(16.dp), "Zurücksetzen") { settings.resetCustomAppOrder() }.background(colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        CarLabel("Zurücksetzen", 16.sp, colors.text2, weight = FontWeight.Bold)
                     }
                 }
                 Box(Modifier.carClickable(RoundedCornerShape(16.dp), "Sortieren") { reorderMode = !reorderMode }.background(if (reorderMode) colors.text else colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) {
