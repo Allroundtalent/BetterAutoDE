@@ -179,7 +179,14 @@ private object LastLists {
 
 private fun <T> List<T>.sortByCustomOrder(order: List<String>, keyOf: (T) -> String): List<T> = if (order.isEmpty()) this else order.withIndex().associate { it.value to it.index }.let { r -> sortedWith(compareBy { r[keyOf(it)] ?: Int.MAX_VALUE }) }
 
-private fun moveKey(cur: List<String>, saved: List<String>, k: String, d: Int): List<String> = (saved.filter { it in cur } + cur.filter { it !in saved }).toMutableList().apply { val i = indexOf(k); val j = (i + d).coerceIn(0, lastIndex); if (i >= 0 && i != j) add(j, removeAt(i)) }
+private fun moveKey(cur: List<String>, saved: List<String>, k: String, d: Int): List<String> {
+    val updatedGroup = (saved.filter { it in cur } + cur.filter { it !in saved }).toMutableList().apply {
+        val i = indexOf(k)
+        val j = (i + d).coerceIn(0, lastIndex)
+        if (i >= 0 && i != j) add(j, removeAt(i))
+    }
+    return saved.filter { it !in cur } + updatedGroup
+}
 
 @Composable
 private fun GroupTitle(text: String) {
