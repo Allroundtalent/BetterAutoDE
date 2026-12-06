@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import com.simoneluconi.betterauto.R
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import com.simoneluconi.betterauto.EventLog
@@ -67,6 +69,15 @@ object Speech {
 
     /** One short low tone: nothing understood, or cancelled. */
     fun cancelTone() = tones(listOf(440.0))
+
+    fun playStartup(context: Context) {
+        runCatching {
+            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+            val mp = MediaPlayer.create(context.applicationContext, R.raw.startup, attrs, 0)
+            mp?.setOnCompletionListener { it.release() }
+            mp?.start()
+        }
+    }
 
     private fun tones(frequencies: List<Double>) {
         val rate = 48_000

@@ -18,6 +18,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.simoneluconi.betterauto.ui.launcher.LauncherFocus
+import com.simoneluconi.betterauto.voice.Speech
 
 /** The launcher UI on the car's virtual display. A Presentation is a Dialog, so it gets its own lifecycle for Compose. */
 class LauncherPresentation(context: Context, display: Display) :
@@ -29,6 +30,7 @@ class LauncherPresentation(context: Context, display: Display) :
     private val savedState = SavedStateRegistryController.create(this)
     private lateinit var composeView: ComposeView
     private val focus = LauncherFocus()
+    private var startupPlayed = false
 
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
@@ -53,6 +55,7 @@ class LauncherPresentation(context: Context, display: Display) :
         }
         setContentView(composeView)
         composeView.requestFocus()
+        if (!startupPlayed) { startupPlayed = true; Speech.playStartup(context) }
         window?.decorView?.viewTreeObserver?.addOnDrawListener(settleOnDraw)
     }
 
