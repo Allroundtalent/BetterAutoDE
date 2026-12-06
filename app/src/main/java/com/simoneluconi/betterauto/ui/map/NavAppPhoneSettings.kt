@@ -1,0 +1,97 @@
+package com.simoneluconi.betterauto.ui.map
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.simoneluconi.betterauto.settings.LauncherSettings
+import com.simoneluconi.betterauto.ui.CarLabel
+import com.simoneluconi.betterauto.ui.carClickable
+import com.simoneluconi.betterauto.ui.theme.LocalCarColors
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+object NavPickerOpen {
+    private val _open = MutableStateFlow(false)
+    val open: StateFlow<Boolean> = _open
+    fun show() { _open.value = true }
+    fun hide() { _open.value = false }
+}
+
+@Composable
+fun navAppSummary(): String {
+    val c = LocalContext.current
+    val pkg by LauncherSettings.get(c).preferredNavPackage.collectAsStateWithLifecycle()
+    return pkg?.let { appLabel(c, it) ?: it } ?: "Standard (eingebaut)"
+}
+
+@Composable
+fun NavAppPhoneSettings() {
+    val c = LocalContext.current
+    val s = remember(c) { LauncherSettings.get(c) }
+    val sel by s.preferredNavPackage.collectAsStateWithLifecycle()
+    NavList(c, sel, s::setPreferredNavPackage, Modifier.padding(16.dp))
+}
+
+@Composable
+fun NavAppPickerOverlay() {
+    val open by NavPickerOpen.open.collectAsStateWithLifecycle()
+    if (!open) return
+    val c = LocalContext.current
+    val s = remember(c) { LauncherSettings.get(c) }
+    val sel by s.preferredNavPackage.collectAsStateWithLifecycle()
+    val col = LocalCarColors.current
+
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)).carClickable(RectangleShape, "Schließen") { NavPickerOpen.hide() }, contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(0.75f).background(col.surface, RoundedCornerShape(16.dp)).carClickable(RoundedCornerShape(16.dp), "Dialog") {}.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CarLabel("Navi-App wählen", 20.sp, col.text, weight = FontWeight.Bold)
+            NavList(c, sel, { s.setPreferredNavPackage(it); NavPickerOpen.hide() }, Modifier)
+        }
+    }
+}
+
+@Composable
+private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modifier) {
+    val apps = remember(c) { listLaunchableApps(c) }
+    Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NavRow("Standard (eingebaut)", "Integrierte Karte", sel == null) { onPick(null) }
+        apps.forEach { (p, l) -> NavRow(l, p, sel == p) { onPick(p) } }
+    }
+}
+
+@Composable
+private fun NavRow(title: String, sub: String, active: Boolean, onClick: () -> Unit) {
+    val col = LocalCarColors.current
+    val sh = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().background(if (active) col.focus.copy(alpha = 0.2f) else col.surface, sh).carClickable(sh, title, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(14.dp).background(if (active) col.focus else col.line, CircleShape))
+        Column {
+            CarLabel(title, 16.sp, col.text, weight = FontWeight.SemiBold)
+            CarLabel(sub, 12.sp, col.text2)
+        }
+    }
+}
+
+private fun listLaunchableApps(c: Context): List<Pair<String, String>> {
+    val pm = c.packageManager
+    val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    return pm.queryIntentActivities(i, 0).mapNotNull { r ->
+        val p = r.activityInfo?.packageName ?: return@mapNotNull null
+        p to (r.loadLabel(pm)?.toString() ?: p)
+    }.distinctBy { it.first }.sortedBy { it.second.lowercase() }
+}
+
+private fun appLabel(c: Context, pkg: String): String? = try {
+    c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
+} catch (_: Exception) { null }

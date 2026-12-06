@@ -276,7 +276,7 @@ class DebugInputReceiver : BroadcastReceiver() {
                 ?.let { LauncherSettings.get(context).setFormatRegion(it) }
         }
         intent.getStringExtra("driverSide")?.let { name ->
-            DriverSide.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            com.simoneluconi.betterauto.settings.DriverSide.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 ?.let { LauncherSettings.get(context).setDriverSide(it) }
         }
         intent.getStringExtra("temperature")?.let { name ->

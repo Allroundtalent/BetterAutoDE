@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,12 +41,13 @@ fun MapWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
     // A step farther than the Map section: the widget is smaller
     val state = remember { CarMapState(zoom.level - 1, tilt = WIDGET_TILT) }
     LaunchedEffect(zoom) { state.setDefaultZoom(zoom.level - 1) }
+    val context = LocalContext.current
     val shape = RoundedCornerShape(32.dp)
     BoxWithConstraints(
         modifier
             .clip(shape)
             .background(colors.map.land)
-            .carClickable(shape, stringResource(R.string.widget_map)) { settings.setSection(Section.MAP) },
+            .carClickable(shape, stringResource(R.string.widget_map)) { settings.launchPreferredNavOrFallback(context) { settings.setSection(Section.MAP) } },
     ) {
         CarMap(state, orientation, interactive = false, Modifier.fillMaxSize(), arrow = 50.dp, autoZoom = autoZoom)
         // Over the map, so a tap reaches the widget and not the map under it

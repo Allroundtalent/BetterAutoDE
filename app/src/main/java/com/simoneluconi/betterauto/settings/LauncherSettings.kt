@@ -1,6 +1,7 @@
 package com.simoneluconi.betterauto.settings
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.simoneluconi.betterauto.EventLog
@@ -743,9 +744,9 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_TOUCH_MAPPING = "touch_mapping"
         private const val KEY_RECENT = "recent_apps"
         private const val KEY_CUSTOM_APP_ORDER = "custom_app_order"
+        private const val KEY_PREFERRED_NAV_PACKAGE = "preferred_nav_package"
         private const val MAX_RECENT = 4
 
-        @Volatile
         private var instance: LauncherSettings? = null
 
         fun get(context: Context): LauncherSettings = instance ?: synchronized(this) {
@@ -753,5 +754,33 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
                 context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
             ).also { instance = it }
         }
+    }
+
+    private val _preferredNavPackage = MutableStateFlow(
+        prefs.getString(KEY_PREFERRED_NAV_PACKAGE, null)?.takeIf { it.isNotBlank() }
+    )
+    val preferredNavPackage: StateFlow<String?> = _preferredNavPackage
+
+    fun setPreferredNavPackage(packageName: String?) {
+        val clean = packageName?.trim()?.takeIf { it.isNotEmpty() }
+        prefs.edit {
+            if (clean == null) remove(KEY_PREFERRED_NAV_PACKAGE)
+            else putString(KEY_PREFERRED_NAV_PACKAGE, clean)
+        }
+        _preferredNavPackage.value = clean
+    }
+
+    fun launchPreferredNavOrFallback(context: Context, openBuiltInMap: () -> Unit): Boolean {
+        val pkg = preferredNavPackage.value
+        if (pkg != null) {
+            val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (intent != null && runCatching { context.startActivity(intent); true }.getOrDefault(false)) {
+                return true
+            }
+        }
+        openBuiltInMap()
+        return false
     }
 }
