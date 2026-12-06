@@ -62,7 +62,18 @@ fun NavAppPickerOverlay() {
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)).carClickable(RectangleShape, "Schließen") { NavPickerOpen.hide() }, contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth(0.75f).background(col.surface, RoundedCornerShape(16.dp)).carClickable(RoundedCornerShape(16.dp), "Dialog") {}.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CarLabel("Navi-App wählen", 20.sp, col.text, weight = FontWeight.Bold)
-            NavList(c, sel, { pkg -> s.setPreferredNavPackage(pkg); NavPickerOpen.hide(); com.simoneluconi.betterauto.settings.LauncherSettings.get(c).setSection(com.simoneluconi.betterauto.settings.Section.MAP) }, Modifier)
+            NavList(c, sel, { pkg ->
+                s.setPreferredNavPackage(pkg)
+                NavPickerOpen.hide()
+                val ls = com.simoneluconi.betterauto.settings.LauncherSettings.get(c)
+                val target = pkg?.trim()?.takeIf { it.isNotEmpty() }
+                if (target != null) {
+                    com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(target)
+                    ls.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
+                } else {
+                    ls.setSection(com.simoneluconi.betterauto.settings.Section.MAP)
+                }
+            }, Modifier)
         }
     }
 }
