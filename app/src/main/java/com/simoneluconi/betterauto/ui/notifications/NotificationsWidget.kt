@@ -70,6 +70,7 @@ import com.simoneluconi.betterauto.ui.CarLabel
 import com.simoneluconi.betterauto.ui.carClickable
 import com.simoneluconi.betterauto.ui.launcher.contentFocus
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
+import com.simoneluconi.betterauto.voice.Speech
 import com.simoneluconi.betterauto.ui.widgets.PanelMessage
 import kotlinx.coroutines.delay
 
@@ -387,75 +388,24 @@ private fun ActionChip(label: String, icon: androidx.compose.ui.graphics.vector.
  */
 @Composable
 fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier) {
-    var shown by remember { mutableStateOf<CarNotification?>(null) }
-    // Kept while the banner slides away, so it doesn't go blank during the exit animation
-    var lastShown by remember { mutableStateOf<CarNotification?>(null) }
-    LaunchedEffect(Unit) {
-        CarNotifications.arrived.collect { n ->
-            if (settings.quietMode.value) return@collect
-            if (CarNotifications.visible(listOf(n), settings).isEmpty()) return@collect
-            shown = n
-            lastShown = n
-        }
-    }
-    LaunchedEffect(shown) {
-        if (shown != null) {
-            delay(BANNER_MS)
-            shown = null
-        }
-    }
+    val ctx = LocalContext.current; val hid = contentHidden()
+    var shown by remember { mutableStateOf<CarNotification?>(null) }; var lastShown by remember { mutableStateOf<CarNotification?>(null) }
+    LaunchedEffect(Unit) { CarNotifications.arrived.collect { n -> if (settings.quietMode.value || CarNotifications.visible(listOf(n), settings).isEmpty()) return@collect; shown = n; lastShown = n; val wa = n.packageName.equals("com.whatsapp",true) || n.packageName.equals("com.whatsapp.w4b",true) || n.appLabel.contains("whatsapp",true); if (wa) { val snd = n.last?.sender?.takeIf { it.isNotBlank() } ?: n.title; val txt = n.last?.text?.trim().orEmpty(); Speech.say(ctx, if (hid) "Neue WhatsApp-Nachricht von $snd" else if (txt.isNotEmpty()) "WhatsApp von $snd: $txt" else "WhatsApp von $snd") } } }
+    LaunchedEffect(shown) { if (shown != null) { delay(BANNER_MS); shown = null } }
     val colors = LocalCarColors.current
-    AnimatedVisibility(
-        visible = shown != null,
-        modifier = modifier,
-        enter = slideInVertically { -it } + fadeIn(),
-        exit = slideOutVertically { -it } + fadeOut(),
-    ) {
-        val current = shown ?: lastShown ?: return@AnimatedVisibility
-        // A card like the others, lifted by a deep shadow; the only color is the album accent bar
-        val shape = RoundedCornerShape(28.dp)
-        Row(
-            Modifier
-                .widthIn(min = 520.dp, max = 860.dp)
-                .shadow(28.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(shape)
-                .background(colors.surface)
-                .border(1.dp, colors.line, shape)
-                .carTapOnly { settings.setSection(Section.NOTIFICATIONS); shown = null }
-                .padding(end = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(Modifier.width(8.dp).height(96.dp).background(colors.album))
-            NotificationAvatar(current, 60.dp)
-            Column(Modifier.weight(1f, fill = false).padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CarLabel(current.title, 24.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold)
-                    CarLabel(current.appLabel, 17.sp, colors.text2, weight = FontWeight.Bold)
-                }
-                val preview = previewOf(current, contentHidden())
-                if (preview.isNotEmpty()) CarLabel(preview, 22.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
+    AnimatedVisibility(visible = shown != null, modifier = modifier, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
+        val current = shown ?: lastShown ?: return@AnimatedVisibility; val shape = RoundedCornerShape(28.dp)
+        Row(Modifier.widthIn(min = 440.dp, max = 720.dp).shadow(20.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape).background(colors.surface).border(1.dp, colors.line, shape).carTapOnly { settings.setSection(Section.NOTIFICATIONS); shown = null }.padding(end = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.width(8.dp).height(76.dp).background(colors.album)); NotificationAvatar(current, 48.dp)
+            Column(Modifier.weight(1f, fill = false).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CarLabel(current.title, 20.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold); CarLabel(current.appLabel, 15.sp, colors.text2, weight = FontWeight.Bold) }
+                val preview = previewOf(current, hid); if (preview.isNotEmpty()) CarLabel(preview, 18.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
             }
-            if (current.replyAction != null) {
-                val context = androidx.compose.ui.platform.LocalContext.current
-                Box(
-                    Modifier
-                        .carTapOnly {
-                            shown = null
-                            com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(context, current)
-                        }
-                        .background(colors.surface2, androidx.compose.foundation.shape.CircleShape)
-                        .padding(14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CarIcon(CarIcons.Mic, colors.text, Modifier.size(24.dp))
-                }
-            }
+            if (current.replyAction != null) Box(Modifier.carTapOnly { shown = null; com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(ctx, current) }.background(colors.surface2, CircleShape).padding(11.dp), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Mic, colors.text, Modifier.size(20.dp)) }
         }
     }
 }
 
-/** Touch only, never focusable: the banner must not steal the knob from the screen below. */
 private fun Modifier.carTapOnly(onTap: () -> Unit): Modifier =
     pointerInput(onTap) { detectTapGestures(onTap = { onTap() }) }
 
