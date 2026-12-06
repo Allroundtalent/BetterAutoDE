@@ -495,7 +495,7 @@ object VoiceAssistant {
                 Trip.places.value.isEmpty() -> {
                     // No trip yet: a stop too is where to go
                     Trip.newDestination(found)
-                    settings.setSection(Section.MAP)
+                    settings.launchPreferredNavOrFallback(appContext) { settings.setSection(Section.MAP) }
                     done(voiceText(R.string.voice_navigating, listOfNotNull(found.name, found.address).joinToString(", ")))
                 }
                 asStop -> {

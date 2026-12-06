@@ -1,6 +1,7 @@
 package com.simoneluconi.betterauto.settings
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.simoneluconi.betterauto.EventLog
@@ -754,7 +755,6 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_CUSTOM_APP_ORDER = "custom_app_order"
         private const val MAX_RECENT = 4
 
-        @Volatile
         private var instance: LauncherSettings? = null
 
         fun get(context: Context): LauncherSettings = instance ?: synchronized(this) {
@@ -762,5 +762,20 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
                 context.applicationContext.getSharedPreferences("launcher", Context.MODE_PRIVATE)
             ).also { instance = it }
         }
+    }
+
+
+    fun launchPreferredNavOrFallback(context: Context, openBuiltInMap: () -> Unit): Boolean {
+        val pkg = preferredNavPackage.value
+        if (pkg != null) {
+            val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (intent != null && runCatching { context.startActivity(intent); true }.getOrDefault(false)) {
+                return true
+            }
+        }
+        openBuiltInMap()
+        return false
     }
 }
