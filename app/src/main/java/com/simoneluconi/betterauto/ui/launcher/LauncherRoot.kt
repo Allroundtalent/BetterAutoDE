@@ -502,7 +502,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
             }
             VoiceScrim(Modifier.fillMaxSize())
             if (current == null) ArrivalScrim(Modifier.fillMaxSize())
-            if (current == null) NavAppPickerOverlay()
+            NavAppPickerOverlay()
             // Centered over the screen beside the app bar, where the driver looks, not over the whole frame
             val besideRail = when {
                 current != null || fullApp -> Modifier
