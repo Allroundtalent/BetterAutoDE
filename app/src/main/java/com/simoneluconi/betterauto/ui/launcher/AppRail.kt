@@ -110,6 +110,7 @@ fun AppRail(
     val pinned by settings.pinnedApps.collectAsStateWithLifecycle()
     val recent by settings.recentApps.collectAsStateWithLifecycle()
     val followed by NowPlaying.followedApp.collectAsStateWithLifecycle()
+    NavPickerOpen.bind(context)
     val layout by settings.railLayout.collectAsStateWithLifecycle()
     val buttons = remember(layout) { buttons(layout) }
     // Linked smart-home services sit with the apps, each with its own icon
@@ -183,7 +184,11 @@ fun AppRail(
                         button.items, selected = button.items.any { it.lit() }, modifier = mod,
                         onLongClick = { BarEditor.open(button.items.first()) },
                     ) {
-                        onOpenGroup(button.slot)
+                        if (button.items.size == 1 && button.items.first().section == Section.MAP) {
+                            NavPickerOpen.show()
+                        } else {
+                            onOpenGroup(button.slot)
+                        }
                     }
                 }
             }

@@ -2,6 +2,7 @@ package com.simoneluconi.betterauto.ui.map
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -23,9 +24,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 object NavPickerOpen {
+    private var appContext: Context? = null
+    fun bind(context: Context) { appContext = context.applicationContext }
     private val _open = MutableStateFlow(false)
     val open: StateFlow<Boolean> = _open
-    fun show() { _open.value = true }
+    fun show() {
+        appContext?.let { Toast.makeText(it, "NavPickerOpen.show()", Toast.LENGTH_SHORT).show() }
+        _open.value = true
+    }
     fun hide() { _open.value = false }
 }
 
