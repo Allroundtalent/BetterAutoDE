@@ -99,7 +99,6 @@ fun StatusBar(settings: LauncherSettings, showLayoutButton: Boolean) {
             clockText(context, phone.at, clockStyle, LocalFormatLocale.current)?.let { CarLabel(it, 32.sp, colors.text, weight = FontWeight.ExtraBold, tabularNumbers = true) }
             dateText(phone.at, dateStyle, LocalFormatLocale.current)?.let { CarLabel(it, 20.sp, colors.text2, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
         }
-        Spacer(Modifier.weight(1f))
         if (section == Section.HOME) {
             val greeting = when (phone.at.hour) {
                 in 5..10 -> "Guten Morgen Käpt’n, eine gute Fahrt!"
@@ -109,6 +108,7 @@ fun StatusBar(settings: LauncherSettings, showLayoutButton: Boolean) {
             }
             CarLabel(greeting, 22.sp, colors.text, weight = FontWeight.Bold)
         }
+        Spacer(Modifier.weight(1f))
 
         // The row hangs from the right edge: what comes and goes (a call, the engine light, the layout button on
         // the home screen) sits on the left, so the buttons that are always there never move under the finger
