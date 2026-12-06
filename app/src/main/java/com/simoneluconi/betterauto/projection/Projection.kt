@@ -25,7 +25,7 @@ import com.simoneluconi.betterauto.phone.CallPhase
 import com.simoneluconi.betterauto.phone.Calls
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.TouchMapping
-import com.simoneluconi.betterauto.voice.VoiceAssistant
+import com.simoneluconi.betterauto.voice.GeminiVoice
 
 /**
  * The car screen: a private virtual display rendering into the encoder surface,
@@ -202,7 +202,7 @@ class Projection(val context: Context) {
             }
             // Steering wheel voice button
             KeyEvent.KEYCODE_SEARCH, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_ASSIST -> {
-                if (down) VoiceAssistant.toggle(context)
+                if (down) GeminiVoice.toggle(context)
                 return@post
             }
             // Steering wheel phone buttons: answer a ringing call, hang up or decline

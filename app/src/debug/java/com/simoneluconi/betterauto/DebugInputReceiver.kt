@@ -38,13 +38,12 @@ import com.simoneluconi.betterauto.settings.ScreenShape
 import com.simoneluconi.betterauto.settings.WidgetChoice
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.MicSource
-import com.simoneluconi.betterauto.voice.VoiceAssistant
-import com.simoneluconi.betterauto.voice.VoiceState
 import com.simoneluconi.betterauto.settings.RailLayout
 import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.settings.ThemeMode
 import com.simoneluconi.betterauto.settings.UiSize
 import com.simoneluconi.betterauto.smarthome.SmartHome
+import com.simoneluconi.betterauto.voice.GeminiVoice
 import com.simoneluconi.betterauto.settings.SettingsCategory
 import com.simoneluconi.betterauto.ui.launcher.BarEditor
 import com.simoneluconi.betterauto.ui.launcher.CarSettingsNav
@@ -332,10 +331,10 @@ class DebugInputReceiver : BroadcastReceiver() {
         }
         when (intent.getStringExtra("voice")) {
             // Previews of the voice panel: nothing is dialed
-            "preview_call" -> VoiceAssistant.preview(VoiceState.Calling("Mario Rossi", "Mobile", android.os.SystemClock.elapsedRealtime() + 3000))
-            "preview_confirm" -> VoiceAssistant.preview(VoiceState.Choosing(listOf("Mario Rossi"), null, confirm = true))
-            "preview_listen" -> VoiceAssistant.preview(VoiceState.Listening("chiama Mario", 0.4f, carMicrophone = true))
-            "preview_off" -> VoiceAssistant.preview(VoiceState.Idle)
+            "preview_call" -> GeminiVoice.updatePreviewStatus("Anruf: Mario Rossi (Mobile)")
+            "preview_confirm" -> GeminiVoice.updatePreviewStatus("Bestätigen: Mario Rossi?")
+            "preview_listen" -> GeminiVoice.updatePreviewStatus("Höre zu: chama Mario")
+            "preview_off" -> GeminiVoice.updatePreviewStatus("")
         }
         intent.getStringExtra("navPrompt")?.let { FakeNavPrompt.speak(context, it) }
         if (intent.hasExtra("videoConfig")) {

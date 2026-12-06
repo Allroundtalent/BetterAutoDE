@@ -78,6 +78,15 @@ object CarNotifications {
     /** False until notification access is granted and the listener is connected. */
     val connected = MutableStateFlow(false)
 
+    private val _lastReplyable = MutableStateFlow<CarNotification?>(null)
+    val lastReplyable: StateFlow<CarNotification?> = _lastReplyable
+
+    fun markReplyTarget(notification: CarNotification?) {
+        if (notification == null || notification.replyAction != null) {
+            _lastReplyable.value = notification
+        }
+    }
+
     @Volatile
     private var listener: NotificationListenerService? = null
 
@@ -282,6 +291,9 @@ object CarNotifications {
             if (previous == null || previous.last != parsed.last) {
                 EventLog.log("Notifications: new from ${parsed.packageName}${if (parsed.isGroup) " (group)" else ""}")
                 LauncherSettings.get(service).markNotificationApp(parsed.packageName)
+                if (parsed.replyAction != null) {
+                    _lastReplyable.value = parsed
+                }
                 _arrived.tryEmit(parsed)
             }
         }

@@ -26,6 +26,7 @@ object Speech {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var pending: String? = null
+    private var lastSpoken: String? = null
 
     private val Media = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -33,6 +34,7 @@ object Speech {
         .build()
 
     fun say(context: Context, text: String) {
+        if (text.isNotBlank()) lastSpoken = text
         val engine = tts
         if (engine != null && ready) {
             // The voice language may have been changed since the engine started
@@ -58,6 +60,12 @@ object Speech {
 
     fun stop() {
         tts?.stop()
+    }
+
+    fun repeatLast(context: Context): Boolean {
+        val prev = lastSpoken?.takeIf { it.isNotBlank() } ?: return false
+        say(context, prev)
+        return true
     }
 
     /** The car is gone: the speech engine is let go (its own process stays up while bound) and comes back on the next reply. */

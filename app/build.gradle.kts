@@ -1,3 +1,12 @@
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.Base64
+import java.util.Properties
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,6 +15,26 @@ plugins {
 
 // The one place for the version (scripts\release.ps1 reads it); the code follows it: 1.2.3 -> 10203
 val appVersion = "0.4.9"
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val plainGeminiKey = (localProps.getProperty("GEMINI_API_KEY") ?: System.getenv("GEMINI_API_KEY") ?: "").trim()
+val geminiSecret = (localProps.getProperty("GEMINI_KEY_SECRET") ?: System.getenv("GEMINI_KEY_SECRET") ?: "").trim()
+val (geminiEncB64, geminiIvB64) = if (plainGeminiKey.isNotEmpty() && geminiSecret.isNotEmpty()) {
+    val keyBytes = MessageDigest.getInstance("SHA-256").digest(geminiSecret.toByteArray(StandardCharsets.UTF_8))
+    val keySpec = SecretKeySpec(keyBytes, "AES")
+    val iv = ByteArray(12).apply { SecureRandom().nextBytes(this) }
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
+        init(Cipher.ENCRYPT_MODE, keySpec, GCMParameterSpec(128, iv))
+    }
+    val ct = cipher.doFinal(plainGeminiKey.toByteArray(StandardCharsets.UTF_8))
+    Base64.getEncoder().encodeToString(ct) to Base64.getEncoder().encodeToString(iv)
+} else {
+    "" to ""
+}
+
 
 // The phone's TLS identity: assets/ holds our public development pair and may hold one of your own (ignored by
 // git), and an APK must carry only one (AapTls refuses two). Yours is taken when it is there;
@@ -33,6 +62,9 @@ android {
         targetSdk = 37
         versionName = appVersion
         versionCode = appVersion.split('.').map(String::toInt).let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
+        buildConfigField("String", "GEMINI_ENC_KEY", "\"$geminiEncB64\"")
+        buildConfigField("String", "GEMINI_ENC_IV", "\"$geminiIvB64\"")
+        buildConfigField("String", "GEMINI_KEY_SECRET", "\"$geminiSecret\"")
         // Phones only: MapLibre's x86 libraries, for emulators, made up a third of the APK
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -74,6 +106,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
         // The interface between the app and its Shizuku service (audio routing as the shell user)
         aidl = true

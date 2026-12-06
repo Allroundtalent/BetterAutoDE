@@ -5,8 +5,6 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import com.simoneluconi.betterauto.settings.ClockStyle
-import com.simoneluconi.betterauto.voice.VoiceAssistant
-import com.simoneluconi.betterauto.voice.VoiceState
 import com.simoneluconi.betterauto.settings.DateStyle
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -54,6 +52,7 @@ import com.simoneluconi.betterauto.phone.rememberPhoneStatus
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.ui.CarIcon
 import com.simoneluconi.betterauto.ui.CarIcons
+import com.simoneluconi.betterauto.voice.GeminiVoice
 import com.simoneluconi.betterauto.ui.CarLabel
 import com.simoneluconi.betterauto.ui.carClickable
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
@@ -222,11 +221,10 @@ private fun EngineLight(settings: LauncherSettings) {
 private fun MicButton() {
     val colors = LocalCarColors.current
     val context = LocalContext.current
-    val voice by VoiceAssistant.state.collectAsStateWithLifecycle()
-    val active = voice is VoiceState.Listening || voice is VoiceState.Choosing || voice is VoiceState.Calling || voice is VoiceState.Searching
+    val active by GeminiVoice.isListening.collectAsStateWithLifecycle()
     Box(
         Modifier
-            .carClickable(CircleShape, stringResource(if (active) R.string.voice_stop else R.string.voice_start)) { VoiceAssistant.toggle(context) }
+            .carClickable(CircleShape, stringResource(if (active) R.string.voice_stop else R.string.voice_start)) { GeminiVoice.toggle(context) }
             .background(if (active) colors.album else colors.surface, CircleShape)
             .size(52.dp),
         contentAlignment = Alignment.Center,

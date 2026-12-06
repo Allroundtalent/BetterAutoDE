@@ -265,6 +265,12 @@ private fun NotificationRow(n: CarNotification, hidden: Boolean, modifier: Modif
             if (preview.isNotEmpty()) CarLabel(preview, 21.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
             CarLabel(n.appLabel, 16.sp, colors.text2, weight = FontWeight.Bold)
         }
+        if (n.replyAction != null) {
+            val ctx = LocalContext.current
+            Box(Modifier.carTapOnly { CarNotifications.markReplyTarget(n); com.simoneluconi.betterauto.voice.GeminiVoice.startListening(ctx) }.background(colors.surface, CircleShape).padding(12.dp), contentAlignment = Alignment.Center) {
+                CarIcon(CarIcons.Mic, colors.text, Modifier.size(22.dp))
+            }
+        }
     }
 }
 
@@ -346,7 +352,7 @@ private fun Detail(n: CarNotification, settings: LauncherSettings, hidden: Boole
             if (n.replyAction != null) {
                 ActionChip(stringResource(R.string.notif_reply), CarIcons.Mic) {
                     onClose()
-                    com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(detailContext, n)
+                    com.simoneluconi.betterauto.voice.GeminiVoice.startListening(detailContext)
                 }
             }
             ActionChip(stringResource(R.string.notif_dismiss), CarIcons.Check2) {
@@ -390,7 +396,7 @@ private fun ActionChip(label: String, icon: androidx.compose.ui.graphics.vector.
 fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current; val hid = contentHidden()
     var shown by remember { mutableStateOf<CarNotification?>(null) }; var lastShown by remember { mutableStateOf<CarNotification?>(null) }
-    LaunchedEffect(Unit) { CarNotifications.arrived.collect { n -> if (settings.quietMode.value || CarNotifications.visible(listOf(n), settings).isEmpty()) return@collect; shown = n; lastShown = n; val wa = n.packageName.equals("com.whatsapp",true) || n.packageName.equals("com.whatsapp.w4b",true) || n.appLabel.contains("whatsapp",true); if (wa) { val snd = n.last?.sender?.takeIf { it.isNotBlank() } ?: n.title; val txt = n.last?.text?.trim().orEmpty(); Speech.say(ctx, if (hid) "Neue WhatsApp-Nachricht von $snd" else if (txt.isNotEmpty()) "WhatsApp von $snd: $txt" else "WhatsApp von $snd") } } }
+    LaunchedEffect(Unit) { CarNotifications.arrived.collect { n -> if (settings.quietMode.value || CarNotifications.visible(listOf(n), settings).isEmpty()) return@collect; shown = n; lastShown = n; val wa = n.packageName.equals("com.whatsapp",true) || n.packageName.equals("com.whatsapp.w4b",true) || n.appLabel.contains("whatsapp",true); if (wa) { val snd = n.last?.sender?.takeIf { it.isNotBlank() } ?: n.title; val txt = n.last?.text?.trim().orEmpty(); val vn = listOf("sprachnachricht", "voice message", "audio").any { txt.contains(it, true) }; Speech.say(ctx, when { hid -> "Neue Nachricht von $snd"; vn -> "Sprachnachricht von $snd"; txt.isNotEmpty() -> "${if (wa) "WhatsApp" else n.appLabel} von $snd: $txt"; else -> "Nachricht von $snd" }) } } }
     LaunchedEffect(shown) { if (shown != null) { delay(BANNER_MS); shown = null } }
     val colors = LocalCarColors.current
     AnimatedVisibility(visible = shown != null, modifier = modifier, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
@@ -401,7 +407,7 @@ fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CarLabel(current.title, 20.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold); CarLabel(current.appLabel, 15.sp, colors.text2, weight = FontWeight.Bold) }
                 val preview = previewOf(current, hid); if (preview.isNotEmpty()) CarLabel(preview, 18.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
             }
-            if (current.replyAction != null) Box(Modifier.carTapOnly { shown = null; com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(ctx, current) }.background(colors.surface2, CircleShape).padding(11.dp), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Mic, colors.text, Modifier.size(20.dp)) }
+            if (current.replyAction != null) Box(Modifier.carTapOnly { shown = null; com.simoneluconi.betterauto.voice.GeminiVoice.startListening(ctx) }.background(colors.surface2, CircleShape).padding(11.dp), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Mic, colors.text, Modifier.size(20.dp)) }
         }
     }
 }

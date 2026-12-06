@@ -67,9 +67,7 @@ import com.simoneluconi.betterauto.ui.apps.PhoneAppScreen
 import com.simoneluconi.betterauto.ui.phone.CallScreen
 import com.simoneluconi.betterauto.ui.vehicle.VehicleScreen
 import com.simoneluconi.betterauto.ui.voice.VoiceOverlay
-import com.simoneluconi.betterauto.ui.voice.VoiceScrim
-import com.simoneluconi.betterauto.voice.VoiceAssistant
-import com.simoneluconi.betterauto.voice.VoiceState
+import com.simoneluconi.betterauto.voice.GeminiVoice
 import com.simoneluconi.betterauto.ui.notifications.NotificationBanner
 import com.simoneluconi.betterauto.ui.notifications.NotificationsWidget
 import com.simoneluconi.betterauto.ui.phone.PhoneScreen
@@ -88,7 +86,6 @@ import com.simoneluconi.betterauto.ui.LocalFormatLocale
 import com.simoneluconi.betterauto.ui.theme.CarTheme
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
 import com.simoneluconi.betterauto.ui.widgets.MusicScreen
-import com.simoneluconi.betterauto.ui.map.MapScreen
 import com.simoneluconi.betterauto.ui.map.NavOverlayShown
 import com.simoneluconi.betterauto.map.nav.Navigation
 import com.simoneluconi.betterauto.map.nav.Trip
@@ -200,7 +197,6 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
         val startOnHome = settings.startOnHome.value
         Trip.places.collect { places ->
             if (places.isNotEmpty() && !had && !settings.startOnHome.value) {
-                settings.setSection(Section.MAP)
                 focusMap++
             }
             had = places.isNotEmpty()
@@ -208,13 +204,11 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
     }
     LaunchedEffect(Unit) {
         Trip.offer.filterNotNull().collect {
-            if (!settings.startOnHome.value) settings.setSection(Section.MAP)
         }
     }
     // A new trip's routes to choose from, also one that replaces the trip there was: shown on the map
     LaunchedEffect(Unit) {
         Navigation.preview.map { it != null }.distinctUntilChanged().filter { it }.collect {
-            if (!settings.startOnHome.value) settings.setSection(Section.MAP)
         }
     }
     // After a group closes, the focus goes back to the bar once it shows the new section
@@ -281,8 +275,8 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 .onPreviewKeyEvent { event ->
                     val down = event.type == KeyEventType.KeyDown
                     // Back stops listening before anything else
-                    if ((event.key == Key.Back || event.key == Key.Escape) && VoiceAssistant.isBusy) {
-                        if (!down) VoiceAssistant.cancel()
+                    if ((event.key == Key.Back || event.key == Key.Escape) && GeminiVoice.isListening.value) {
+                        if (!down) GeminiVoice.stopListening()
                         return@onPreviewKeyEvent true
                     }
                     // Then the editors, one level at a time, wherever the focus is
@@ -356,7 +350,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                         Key.DirectionDown -> FocusDirection.Down
                         else -> null
                     }
-                    val panelOpen = ArrivalPanelShown.value || NavOverlayShown.value || VoiceAssistant.isBusy || BarEditor.open.value ||
+                    val panelOpen = ArrivalPanelShown.value || NavOverlayShown.value || GeminiVoice.isListening.value || BarEditor.open.value ||
                         HomeEdit.active.value || PhoneAppPanelShown.value
                     // A touchpad's step is a Tab with a direction: the next control that way, across zones and into the
                     // bar. Where nothing lies that way (the bar keeps its focus, the screen's edge) the zone beside or the
@@ -500,7 +494,6 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                     else Modifier.align(Alignment.BottomCenter).padding(bottom = 116.dp),
                 )
             }
-            VoiceScrim(Modifier.fillMaxSize())
             if (current == null) ArrivalScrim(Modifier.fillMaxSize())
             NavAppPickerOverlay()
             // Centered over the screen beside the app bar, where the driver looks, not over the whole frame
@@ -556,7 +549,7 @@ private fun MainArea(section: Section, settings: LauncherSettings, modifier: Mod
             when (current) {
                 Section.HOME -> WidgetArea(settings, Modifier.fillMaxSize())
                 Section.MUSIC -> MusicScreen(settings, Modifier.fillMaxSize())
-                Section.MAP -> MapScreen(settings, Modifier.fillMaxSize())
+                Section.MAP -> WidgetArea(settings, Modifier.fillMaxSize())
                 Section.PHONE -> PhoneScreen(settings, Modifier.fillMaxSize())
                 Section.VEHICLE -> VehicleScreen(Modifier.fillMaxSize())
                 Section.NOTIFICATIONS -> NotificationsWidget(settings, Modifier.fillMaxSize(), primary = true)

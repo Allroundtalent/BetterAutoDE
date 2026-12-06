@@ -82,7 +82,6 @@ fun NavAppPickerOverlay() {
 private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modifier) {
     val apps = remember(c, sel) { listLaunchableApps(c).filter { (pkg, lbl) -> isLikelyNavApp(pkg, lbl) || pkg == sel } }
     Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        NavRow("Standard (eingebaut)", "Integrierte Karte", sel == null) { onPick(null) }
         apps.forEach { (p, l) -> NavRow(l, p, sel == p) { onPick(p) } }
     }
 }

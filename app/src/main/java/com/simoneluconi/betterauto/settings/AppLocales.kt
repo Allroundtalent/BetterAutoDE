@@ -19,7 +19,6 @@ enum class FormatRegion { AUTO, ITALY, US, UK }
  * (US) with Italian second and an Italian SIM hears and answers in Italian and writes "mer 21 ott", 24 h.
  */
 object AppLocales {
-    /** What [com.simoneluconi.betterauto.voice.CommandParser] understands. */
     private val VoiceLanguages = setOf("de", "it", "en")
 
     fun voice(choice: VoiceLanguage, phone: List<Locale>, country: String): Locale = when (choice) {

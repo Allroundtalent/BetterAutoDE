@@ -1,0 +1,340 @@
+package com.simoneluconi.betterauto.voice
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+object GeminiVoice {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var recognizer: SpeechRecognizer? = null
+    private var apiJob: Job? = null
+    private var followUpJob: Job? = null
+    private var followUpCount = 0
+    private data class Turn(val role: String, val text: String)
+    private val history = mutableListOf<Turn>()
+
+    private val _statusText = MutableStateFlow("")
+    val statusText: StateFlow<String> = _statusText
+
+    private val _isListening = MutableStateFlow(false)
+    val isListening: StateFlow<Boolean> = _isListening
+
+    var apiKey: String = GeminiKeyVault.loadKey()
+    var model: String = "gemini-2.5-flash"
+    var followUpEnabled: Boolean = true
+    var maxFollowUps: Int = 3
+    fun clearHistory() { history.clear(); followUpCount = 0 }
+    var wakeWordEnabled: Boolean = false
+    val wakeWords = listOf("hey gemini","ok gemini","hey auto")
+
+    fun toggle(context: Context) {
+        if (_isListening.value) stopListening() else startListening(context)
+    }
+
+    fun startListening(context: Context) {
+        val appCtx = context.applicationContext
+        Speech.stop()
+        followUpJob?.cancel()
+        apiJob?.cancel()
+        recognizer?.destroy()
+
+        val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
+        recognizer = rec
+        _isListening.value = true
+        _statusText.value = "Höre zu..."
+
+        rec.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = Unit
+            override fun onBeginningOfSpeech() = Unit
+            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+            override fun onEndOfSpeech() { _isListening.value = false }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!text.isNullOrEmpty()) _statusText.value = text
+            }
+            override fun onResults(results: Bundle?) {
+                _isListening.value = false
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    if (wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { _statusText.value = ""; return }
+                    val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim().ifEmpty { spoken }
+                    _statusText.value = spoken
+                    if (!handleDirectCommand(appCtx, clean)) askGemini(appCtx, clean)
+                } else {
+                    _statusText.value = "Nichts verstanden."
+                }
+            }
+            override fun onError(error: Int) {
+                _isListening.value = false
+                _statusText.value = "Spracherkennung Fehler ($error)"
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+        })
+
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        }
+        rec.startListening(intent)
+    }
+
+    fun updatePreviewStatus(text: String) {
+        _statusText.value = text
+    }
+
+    fun setWakeWordEnabled(context: Context, enabled: Boolean) {
+        wakeWordEnabled = enabled
+        if (enabled) {
+            startListening(context)
+        } else {
+            stopListening()
+        }
+    }
+
+    fun stopListening() {
+        followUpJob?.cancel()
+        _isListening.value = false
+        recognizer?.stopListening()
+        recognizer?.destroy()
+        recognizer = null
+    }
+
+    fun askGemini(context: Context, prompt: String) {
+        val appCtx = context.applicationContext
+        val key = apiKey.trim()
+        if (key.isEmpty()) {
+            _statusText.value = "Kein Gemini API-Key gesetzt."
+            Speech.say(appCtx, "Kein Gemini API-Key gesetzt.")
+            return
+        }
+        followUpJob?.cancel()
+        apiJob?.cancel()
+        _statusText.value = "Denke nach..."
+        history.add(Turn("user", prompt))
+        while (history.size > 10) history.removeAt(0)
+        apiJob = scope.launch {
+            val reply = withContext(Dispatchers.IO) { requestGeminiHistory(key, model, history.toList()) }
+            _statusText.value = reply
+            history.add(Turn("model", reply))
+            while (history.size > 10) history.removeAt(0)
+            Speech.say(appCtx, reply)
+            if (followUpEnabled && followUpCount < maxFollowUps) {
+                val waitMs = (reply.length * 65L).coerceIn(1500L, 12000L) + 500L
+                followUpJob = scope.launch {
+                    delay(waitMs)
+                    if (!_isListening.value && apiJob?.isActive != true) {
+                        followUpCount += 1
+                        startListening(appCtx)
+                    }
+                }
+            } else {
+                followUpCount = 0
+            }
+        }
+    }
+
+
+    private fun requestGeminiHistory(key: String, modelName: String, turns: List<Turn>): String {
+        return try {
+            val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
+            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                doOutput = true
+                connectTimeout = 15000
+                readTimeout = 20000
+            }
+            val arr = JSONArray()
+            turns.forEach { t -> arr.put(JSONObject().apply { put("role", t.role); put("parts", JSONArray().put(JSONObject().put("text", t.text))) }) }
+            val body = JSONObject().apply {
+                put("systemInstruction", JSONObject().apply { put("parts", JSONArray().put(JSONObject().put("text", "Antworte kurz, klar und direkt für den Einsatz im Auto."))) })
+                put("contents", arr)
+            }.toString()
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val raw = if (code in 200..299) conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            conn.disconnect()
+            if (code !in 200..299) return "Gemini-Fehler ($code)"
+            JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")?.trim().orEmpty().ifEmpty { "Leere Antwort erhalten." }
+        } catch (e: Exception) { "Netzwerkfehler: ${e.message ?: "unbekannt"}" }
+    }
+
+    private fun requestGeminiText(key: String, modelName: String, prompt: String): String {
+        return try {
+            val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
+            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                doOutput = true
+                connectTimeout = 15000
+                readTimeout = 20000
+            }
+            val body = JSONObject().apply {
+                put("systemInstruction", JSONObject().apply {
+                    put("parts", JSONArray().put(JSONObject().put("text", "Antworte kurz, klar und direkt für den Einsatz im Auto.")))
+                })
+                put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+            }.toString()
+            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val raw = if (code in 200..299) {
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } else {
+                conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            }
+            conn.disconnect()
+            if (code !in 200..299) return "Gemini-Fehler ($code)"
+            val json = JSONObject(raw)
+            val text = json.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")?.trim().orEmpty()
+            text.ifEmpty { "Leere Antwort erhalten." }
+        } catch (e: Exception) {
+            "Netzwerkfehler: ${e.message ?: "unbekannt"}"
+        }
+    }
+
+    private fun handleDirectCommand(context: Context, text: String): Boolean {
+        val t = text.trim()
+
+        if (t.matches(Regex("^(?:still|ruhe|stopp|stop|leise|halt|sei still)$", RegexOption.IGNORE_CASE))) {
+            followUpJob?.cancel()
+            apiJob?.cancel()
+            Speech.stop()
+            _statusText.value = "Ruhe."
+            return true
+        }
+
+        if (t.matches(Regex("^(?:nochmal|wiederholen|wiederhol|erneut|sag das nochmal)$", RegexOption.IGNORE_CASE))) {
+            val ok = Speech.repeatLast(context)
+            val msg = if (ok) "Wiederhole letzte Ansage." else "Keine vorherige Ansage vorhanden."
+            _statusText.value = msg
+            if (!ok) Speech.say(context, msg)
+            return true
+        }
+
+        if (t.matches(Regex("^(?:wie spät ist es|uhrzeit|wie viel uhr|zeit)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
+            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY)
+            val msg = "Es ist ${fmt.format(java.util.Date())} Uhr."
+            _statusText.value = msg
+            Speech.say(context, msg)
+            return true
+        }
+
+        if (t.matches(Regex("^(?:wie ist das wetter|wetter|wie wird das wetter|temperatur|wie warm ist es)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
+            _statusText.value = "Lade Wetter..."
+            apiJob?.cancel()
+            apiJob = scope.launch {
+                val msg = withContext(Dispatchers.IO) { fetchWeatherSummary(context) }
+                _statusText.value = msg
+                Speech.say(context, msg)
+            }
+            return true
+        }
+
+        if (t.matches(Regex("^(?:nächster termin|termine|kalender|was steht an|wann ist mein nächster termin)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
+            _statusText.value = "Prüfe Kalender..."
+            apiJob?.cancel()
+            apiJob = scope.launch {
+                val msg = withContext(Dispatchers.IO) { fetchNextEventSummary(context) }
+                _statusText.value = msg
+                Speech.say(context, msg)
+            }
+            return true
+        }
+
+        Regex("^(?:antworte|antworten|schreib|schreibe)(?:\\s+(?:ihm|ihr|zurück))?[:\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            val body = m.groupValues[1].trim()
+            val target = com.simoneluconi.betterauto.notifications.CarNotifications.lastReplyable.value
+            val ok = target != null && body.isNotEmpty() && com.simoneluconi.betterauto.notifications.CarNotifications.reply(context, target, body)
+            val msg = if (ok) "Antwort gesendet: $body" else "Keine Nachricht zum Antworten."
+            _statusText.value = msg; Speech.say(context, msg); return true
+        }
+        Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            val dest = m.groupValues[1].trim()
+            val ok = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+            val msg = if (ok) "Navigation nach $dest gestartet." else "Navigation fehlgeschlagen."
+            _statusText.value = msg; Speech.say(context, msg); return true
+        }
+        return false
+    }
+
+    private fun fetchWeatherSummary(context: Context): String {
+        return try {
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
+            val hasLoc = context.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                context.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val loc = if (hasLoc && lm != null) {
+                listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+                    .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+                    .maxByOrNull { it.time }
+            } else null
+
+            val lat = loc?.latitude ?: 50.0826
+            val lon = loc?.longitude ?: 8.2400
+            val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=auto"
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 8000
+                readTimeout = 8000
+            }
+            val raw = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            conn.disconnect()
+            val current = JSONObject(raw).optJSONObject("current") ?: return "Wetterdaten nicht verfügbar."
+            val temp = Math.round(current.optDouble("temperature_2m", Double.NaN))
+            if (temp == Long.MIN_VALUE) return "Temperatur nicht verfügbar."
+            val code = current.optInt("weather_code", -1)
+            val desc = wmoToGerman(code)
+            "Aktuell $temp Grad und $desc."
+        } catch (_: Exception) {
+            "Wetter konnte nicht geladen werden."
+        }
+    }
+
+    private fun wmoToGerman(code: Int): String = when (code) {
+        0 -> "klar"
+        1, 2 -> "leicht bewölkt"
+        3 -> "bewölkt"
+        45, 48 -> "neblig"
+        51, 53, 55, 56, 57 -> "Nieselregen"
+        61, 63, 65, 66, 67 -> "Regen"
+        71, 73, 75, 77 -> "Schneefall"
+        80, 81, 82 -> "Regenschauer"
+        85, 86 -> "Schneeschauer"
+        95, 96, 99 -> "Gewitter"
+        else -> "wechselhaft"
+    }
+
+    private suspend fun fetchNextEventSummary(context: Context): String {
+        if (!com.simoneluconi.betterauto.home.CalendarEvents.canRead(context)) {
+            return "Keine Kalenderberechtigung erteilt."
+        }
+        val now = System.currentTimeMillis()
+        val horizon = now + 7L * 24L * 60L * 60L * 1000L
+        val next = com.simoneluconi.betterauto.home.CalendarEvents.instances(context, now, horizon)
+            .firstOrNull { it.end >= now }
+            ?: return "Keine anstehenden Termine in den nächsten sieben Tagen."
+        val title = next.title.ifBlank { "Termin" }
+        val fmt = java.text.SimpleDateFormat("EEEE 'um' HH:mm 'Uhr'", java.util.Locale.GERMANY)
+        return if (next.allDay) {
+            "Nächster Termin: $title, ganztägig."
+        } else {
+            "Nächster Termin: $title, ${fmt.format(java.util.Date(next.begin))}."
+        }
+    }
+}
