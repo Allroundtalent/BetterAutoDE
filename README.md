@@ -1,3 +1,5 @@
+> **Hinweis:** Der Sprach-Anruf (`ACTION_CALL` mit `CALL_PHONE` und `READ_CONTACTS`) ist noch experimentell und kann fehlerbehaftet sein.
+
 # BetterAutoDE
 
 Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Jetpack Compose).
