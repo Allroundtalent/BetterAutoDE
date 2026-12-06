@@ -15,3 +15,5 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 
 Den aktuellen Stand gibt es als APK direkt unter den Releases:
 `BetterAutoDE-v0.4.9.apk`
+
+- **Sprach-Anruf (`ACTION_CALL`):** Direktanruf per Name (Kontaktsuche) oder Nummer über `ruf`/`rufe`/`anrufen`/`call` (erfordert `CALL_PHONE` und `READ_CONTACTS`). **Hinweis:** Noch experimentell und kann fehlerbehaftet sein.
