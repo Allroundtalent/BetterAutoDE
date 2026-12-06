@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,6 +70,8 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
     // a media service (assistants, chats do). One chosen as a phone app shows once, as that (YouTube: its videos)
     val pinned by settings.pinnedApps.collectAsStateWithLifecycle()
     val recent by settings.recentApps.collectAsStateWithLifecycle()
+    val customOrder by settings.customAppOrder.collectAsStateWithLifecycle()
+    var reorderMode by remember { mutableStateOf(false) }
     // Package queries and icons off the main thread; the tiles of the last visit meanwhile, so the knob has a place
     val lists by produceState(LastLists.value, pinned, recent, chosen) {
         value = withContext(Dispatchers.IO) {
@@ -83,7 +86,19 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
     val supported = remember(shizuku) { PhoneAppDisplay.supported(context) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CarLabel(stringResource(R.string.nav_apps), 26.sp, colors.text, weight = FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            CarLabel(stringResource(R.string.nav_apps), 26.sp, colors.text, weight = FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (reorderMode && customOrder.isNotEmpty()) {
+                    Box(Modifier.carClickable(RoundedCornerShape(16.dp), "Reset") { settings.resetCustomAppOrder() }.background(colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        CarLabel("Reset", 16.sp, colors.text2, weight = FontWeight.Bold)
+                    }
+                }
+                Box(Modifier.carClickable(RoundedCornerShape(16.dp), "Sortieren") { reorderMode = !reorderMode }.background(if (reorderMode) colors.text else colors.surface, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    CarLabel(if (reorderMode) "Fertig" else "Sortieren", 16.sp, if (reorderMode) colors.surface else colors.text, weight = FontWeight.Bold)
+                }
+            }
+        }
         LazyVerticalGridWithBar(
             GridCells.Adaptive(170.dp),
             Modifier.fillMaxSize(),
@@ -126,10 +141,13 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
     }
 }
 
-/** The Apps screen's tiles as last loaded (media apps, phone apps), shown while the next load runs. Main thread. */
 private object LastLists {
     var value: Pair<List<MediaApps.App>, List<MediaApps.App>> = emptyList<MediaApps.App>() to emptyList()
 }
+
+private fun <T> List<T>.sortByCustomOrder(order: List<String>, keyOf: (T) -> String): List<T> = if (order.isEmpty()) this else order.withIndex().associate { it.value to it.index }.let { r -> sortedWith(compareBy { r[keyOf(it)] ?: Int.MAX_VALUE }) }
+
+private fun moveKey(cur: List<String>, saved: List<String>, k: String, d: Int): List<String> = (saved.filter { it in cur } + cur.filter { it !in saved }).toMutableList().apply { val i = indexOf(k); val j = (i + d).coerceIn(0, lastIndex); if (i >= 0 && i != j) add(j, removeAt(i)) }
 
 @Composable
 private fun GroupTitle(text: String) {
@@ -139,55 +157,33 @@ private fun GroupTitle(text: String) {
 @Composable
 private fun Note(text: String) {
     val colors = LocalCarColors.current
-    Box(Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(24.dp)).padding(18.dp)) {
-        CarLabel(text, 18.sp, colors.text2, maxLines = 3)
-    }
+    Box(Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(24.dp)).padding(18.dp)) { CarLabel(text, 18.sp, colors.text2, maxLines = 3) }
 }
 
-/** A tile; [onClick] is told whether the knob pressed it (a touch drops the focus first). */
 @Composable
-private fun AppTile(name: String, isFirst: Boolean, label: String = name, icon: @Composable () -> Unit, onClick: (byKnob: Boolean) -> Unit) {
+private fun AppTile(name: String, isFirst: Boolean, label: String = name, reorderMode: Boolean = false, onMove: (Int) -> Unit = {}, icon: @Composable () -> Unit, onClick: (byKnob: Boolean) -> Unit) {
     val colors = LocalCarColors.current
     val shape = RoundedCornerShape(24.dp)
     var focused by remember { mutableStateOf(false) }
-    Column(
-        Modifier
-            .contentFocus(isFirst)
-            .onFocusChanged { focused = it.hasFocus }
-            .carClickable(shape, label) { onClick(focused) }
-            .background(colors.surface, shape)
-            .padding(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Column(Modifier.contentFocus(isFirst).onFocusChanged { focused = it.hasFocus }.carClickable(shape, label) { onClick(focused) }.background(colors.surface, shape).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         icon()
         CarLabel(name, 18.sp, colors.text, Modifier.fillMaxWidth(), weight = FontWeight.Bold, textAlign = TextAlign.Center, shrinkToFit = true)
+        if (reorderMode) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.carClickable(RoundedCornerShape(12.dp), "Links") { onMove(-1) }.background(colors.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) { CarLabel("◀", 16.sp, colors.text, weight = FontWeight.Bold) }
+                Box(Modifier.carClickable(RoundedCornerShape(12.dp), "Rechts") { onMove(1) }.background(colors.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) { CarLabel("▶", 16.sp, colors.text, weight = FontWeight.Bold) }
+            }
+        }
     }
 }
 
-/**
- * An app's icon: round for ours, which open in a screen of BetterAuto; a rounded square with the phone badge for
- * the phone's, which show the app itself. The same in the bar and here.
- */
 @Composable
 fun AppIcon(icon: ImageBitmap, phone: Boolean, size: Int = 64) {
     val colors = LocalCarColors.current
-    if (!phone) {
-        Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(CircleShape))
-        return
-    }
+    if (!phone) { Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(CircleShape)); return }
     Box(Modifier.size(size.dp)) {
         Image(icon, contentDescription = null, modifier = Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)))
-        val badge = (size * 0.42f).dp
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .size(badge)
-                .background(colors.surface2, CircleShape)
-                .padding(badge * 0.18f),
-            contentAlignment = Alignment.Center,
-        ) {
-            CarIcon(CarIcons.Smartphone, colors.text, Modifier.fillMaxSize())
-        }
+        val b = (size * 0.42f).dp
+        Box(Modifier.align(Alignment.BottomEnd).size(b).background(colors.surface2, CircleShape).padding(b * 0.18f), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Smartphone, colors.text, Modifier.fillMaxSize()) }
     }
 }

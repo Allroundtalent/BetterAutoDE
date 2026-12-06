@@ -349,6 +349,9 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     private val _recentApps = MutableStateFlow(loadList(KEY_RECENT))
     val recentApps: StateFlow<List<String>> = _recentApps
 
+    private val _customAppOrder = MutableStateFlow(loadList(KEY_CUSTOM_APP_ORDER))
+    val customAppOrder: StateFlow<List<String>> = _customAppOrder
+
     private val _phoneApps = MutableStateFlow(
         if (prefs.contains(KEY_PHONE_APPS)) loadList(KEY_PHONE_APPS) else PhoneAppChoices.DEFAULTS,
     )
@@ -632,6 +635,14 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         saveList(KEY_RECENT, (listOf(packageName) + (list - packageName)).take(MAX_RECENT), _recentApps)
     }
 
+    fun setCustomAppOrder(order: List<String>) {
+        saveList(KEY_CUSTOM_APP_ORDER, order.distinct(), _customAppOrder)
+    }
+
+    fun resetCustomAppOrder() {
+        saveList(KEY_CUSTOM_APP_ORDER, emptyList(), _customAppOrder)
+    }
+
     private inline fun <reified T : Enum<T>> enumOf(key: String, default: T): T =
         prefs.getString(key, null)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
 
@@ -731,6 +742,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_PHONE_FULLSCREEN_APPS = "phone_fullscreen_apps"
         private const val KEY_TOUCH_MAPPING = "touch_mapping"
         private const val KEY_RECENT = "recent_apps"
+        private const val KEY_CUSTOM_APP_ORDER = "custom_app_order"
         private const val MAX_RECENT = 4
 
         @Volatile
