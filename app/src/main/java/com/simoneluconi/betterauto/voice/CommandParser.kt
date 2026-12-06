@@ -175,36 +175,36 @@ class CommandParser(private val contacts: List<String>) {
 
         private fun sectionOf(text: String): Section? = Sections.entries.firstOrNull { (words, _) -> text in words }?.value
 
-        private val CallWords = listOf("chiama", "telefona a", "telefona", "fai una chiamata a", "call", "phone", "dial")
-        private val PlayWords = listOf("metti", "riproduci", "ascolta", "fammi sentire", "play", "put on", "listen to")
-        private val OpenWords = listOf("apri", "vai a", "vai su", "vai alla", "vai al", "passa a", "passa alla", "passa al", "mostra", "open", "go to", "show")
-        private val Fillers = setOf("sul", "al", "a", "il", "su", "on", "the", "at", "di")
+        private val CallWords = listOf("chiama", "telefona a", "telefona", "fai una chiamata a", "call", "phone", "dial", "ruf", "rufe", "anrufen", "ruf an", "rufe an")
+        private val PlayWords = listOf("metti", "riproduci", "ascolta", "fammi sentire", "play", "put on", "listen to", "spiel", "spiele", "starte", "mach an", "hoer", "hoere")
+        private val OpenWords = listOf("apri", "vai a", "vai su", "vai alla", "vai al", "passa a", "passa alla", "passa al", "mostra", "open", "go to", "show", "oeffne", "öffne", "geh zu", "gehe zu", "zeig", "zeige")
+        private val Fillers = setOf("sul", "al", "a", "il", "su", "on", "the", "at", "di", "der", "die", "das", "den", "dem", "ein", "eine", "zu", "zum", "zur", "auf", "im", "in")
         private val NumberTypes = listOf(
-            listOf("cellulare", "cell", "mobile", "telefonino") to "mobile",
-            listOf("casa", "home", "fisso") to "home",
-            listOf("lavoro", "ufficio", "work", "office") to "work",
+            listOf("cellulare", "cell", "mobile", "telefonino", "handy", "mobil") to "mobile",
+            listOf("casa", "home", "fisso", "zuhause", "festnetz") to "home",
+            listOf("lavoro", "ufficio", "work", "office", "arbeit", "buero", "büro") to "work",
         )
         private val PauseWords = setOf(
             "pausa", "metti in pausa", "metti in pausa la musica", "ferma", "ferma la musica", "stoppa", "stoppa la musica",
-            "stop", "pause", "stop the music", "stop music", "pause the music", "pause music",
+            "stop", "pause", "stop the music", "stop music", "pause the music", "pause music", "anhalten", "halt an", "musik pause", "musik stopp",
         )
-        private val ResumeWords = setOf("riprendi", "continua", "play", "riproduci", "resume", "metti la musica", "fai partire la musica")
+        private val ResumeWords = setOf("riprendi", "continua", "play", "riproduci", "resume", "metti la musica", "fai partire la musica", "weiter", "fortsetzen", "musik weiter")
         private val NextWords = setOf(
             "avanti", "prossima", "prossimo", "prossima canzone", "prossimo brano", "brano successivo", "canzone successiva",
             "salta", "passa alla prossima", "passa alla prossima canzone", "passa al prossimo brano", "passa al brano successivo",
             "passa alla canzone successiva", "vai alla prossima", "vai al prossimo", "vai alla prossima canzone", "vai al prossimo brano",
-            "vai al brano successivo", "vai alla canzone successiva", "next", "skip", "next song", "next track", "skip this song",
+            "vai al brano successivo", "vai alla canzone successiva", "next", "skip", "next song", "next track", "skip this song", "naechster", "nächster", "naechster titel", "nächster titel", "ueberspringen", "überspringen",
         )
         private val PreviousWords = setOf(
             "indietro", "precedente", "canzone precedente", "brano precedente", "torna indietro", "passa alla precedente",
             "passa alla canzone precedente", "passa al brano precedente", "vai alla precedente", "vai alla canzone precedente",
-            "vai al brano precedente", "torna alla canzone precedente", "previous", "back", "previous song", "previous track",
+            "vai al brano precedente", "torna alla canzone precedente", "previous", "back", "previous song", "previous track", "vorheriger", "letzter titel", "zurueck", "zurück",
         )
-        private val ReadWords = setOf("leggi i messaggi", "leggi messaggi", "leggi le notifiche", "leggi notifiche", "read messages", "read my messages", "read notifications")
-        private val QuietOn = setOf("modalita silenziosa", "silenzia le notifiche", "silenzia notifiche", "non disturbare", "quiet mode", "do not disturb")
-        private val QuietOff = setOf("disattiva modalita silenziosa", "disattiva il silenzioso", "riattiva le notifiche", "quiet mode off")
-        private val Cancel = setOf("annulla", "niente", "lascia stare", "lascia perdere", "cancel", "nothing", "never mind")
-        private val GenericMusic = setOf("musica", "la musica", "music", "some music")
+        private val ReadWords = setOf("leggi i messaggi", "leggi messaggi", "leggi le notifiche", "leggi notifiche", "read messages", "read my messages", "read notifications", "nachrichten vorlesen", "lies nachrichten", "benachrichtigungen vorlesen")
+        private val QuietOn = setOf("modalita silenziosa", "silenzia le notifiche", "silenzia notifiche", "non disturbare", "quiet mode", "do not disturb", "ruhemodus", "nicht stoeren", "nicht stören", "stumm")
+        private val QuietOff = setOf("disattiva modalita silenziosa", "disattiva il silenzioso", "riattiva le notifiche", "quiet mode off", "ruhemodus aus", "nicht stoeren aus", "nicht stören aus")
+        private val Cancel = setOf("annulla", "niente", "lascia stare", "lascia perdere", "cancel", "nothing", "never mind", "abbrechen", "vergiss es", "egal")
+        private val GenericMusic = setOf("musica", "la musica", "music", "some music", "musik")
 
         /** The ways to ask to be driven somewhere (normalized: no accents, apostrophes as spaces). */
         private val NavigateVerbs = listOf(
@@ -213,7 +213,7 @@ class CommandParser(private val contacts: List<String>) {
             "indicazioni stradali", "indicazioni", "percorso", "strada", "come arrivo", "come si arriva", "come ci arrivo",
             "imposta la destinazione", "imposta destinazione", "destinazione", "navigazione",
             "take me", "navigate", "drive me", "drive", "directions", "go", "get me", "route me", "route", "lets go", "let s go",
-            "set destination", "set the destination", "how do i get",
+            "set destination", "set the destination", "how do i get", "navigiere", "navigieren", "fahr mich", "fahre mich", "bring mich", "route nach", "wegbeschreibung", "wie komme ich", "ziel eingeben",
         )
 
         /** What may come between the verb and the place ("al", "all'", "fino alla", "verso", "to"...). */
@@ -221,7 +221,7 @@ class CommandParser(private val contacts: List<String>) {
             "fino a", "fino al", "fino alla", "fino all", "fino allo", "verso il", "verso la", "verso",
             "a", "ad", "al", "allo", "alla", "all", "ai", "agli", "alle", "in", "nel", "nello", "nella", "nell",
             "da", "dal", "dallo", "dalla", "dall", "dai", "dagli", "dalle", "per", "su", "sul", "sulla", "presso",
-            "to the", "to", "towards", "for", "at",
+            "to the", "to", "towards", "for", "at", "nach", "zu", "zum", "zur", "in", "ins", "ans", "auf", "ueber", "über",
         )
 
         /** The ways to ask for a stop on the way. */
@@ -230,7 +230,7 @@ class CommandParser(private val contacts: List<String>) {
             "facciamo una sosta", "aggiungi una tappa", "aggiungi tappa", "aggiungi una sosta", "aggiungi sosta",
             "tappa", "sosta",
             // Not "via": in Italian it is the street ("via Roma")
-            "stop", "stop by", "add a stop", "add stop", "make a stop",
+            "stop", "stop by", "add a stop", "add stop", "make a stop", "zwischenstopp", "halt machen", "zwischenstopp hinzufuegen", "zwischenstopp hinzufügen", "stopp einlegen",
         ) + listOf("passa", "passiamo").flatMap { verb ->
             // "Passa" alone is also "passa al prossimo brano": a stop only with "da" or "per"
             listOf("da", "dal", "dallo", "dalla", "dall", "dai", "dagli", "dalle", "per").map { "$verb $it" }
@@ -240,7 +240,7 @@ class CommandParser(private val contacts: List<String>) {
         private val MusicWords = setOf(
             "brano", "brani", "canzone", "canzoni", "traccia", "tracce", "prossima", "prossimo", "precedente",
             "successiva", "successivo", "musica", "radio", "volume", "playlist", "podcast", "album",
-            "song", "songs", "track", "tracks", "music", "next", "previous",
+            "song", "songs", "track", "tracks", "music", "next", "previous", "lied", "lieder", "titel", "musik", "hoerbuch", "hörbuch", "naechster", "nächster", "vorheriger",
         )
 
         private val NavigateRegex = verbsThenPlace(NavigateVerbs)
@@ -252,23 +252,23 @@ class CommandParser(private val contacts: List<String>) {
         )
         private val SkipStopWords = setOf(
             "salta la tappa", "salta tappa", "salta la prossima tappa", "salta questa tappa", "salta la sosta",
-            "skip the stop", "skip stop", "skip the next stop", "skip this stop",
+            "skip the stop", "skip stop", "skip the next stop", "skip this stop", "zwischenstopp ueberspringen", "zwischenstopp überspringen", "stopp ueberspringen", "stopp überspringen", "naechsten stopp ueberspringen", "nächsten stopp überspringen",
         )
         private val EndNavigationWords = setOf(
             "termina la navigazione", "termina navigazione", "ferma la navigazione", "interrompi la navigazione", "annulla la navigazione",
             "chiudi la navigazione", "stop navigation", "stop the navigation", "end navigation", "end the navigation", "cancel navigation",
-            "cancel the navigation",
+            "cancel the navigation", "navigation beenden", "navigation stoppen", "navigation abbrechen", "zielfuehrung beenden", "zielführung beenden", "zielfuehrung abbrechen", "zielführung abbrechen",
         )
-        private val Articles = setOf("il", "lo", "la", "i", "gli", "le", "the")
-        private val NotPlaces = setOf("avanti", "indietro", "back", "forward", "on", "ahead", "home screen")
+        private val Articles = setOf("il", "lo", "la", "i", "gli", "le", "the", "der", "die", "das")
+        private val NotPlaces = setOf("avanti", "indietro", "back", "forward", "on", "ahead", "home screen", "weiter", "zurueck", "zurück", "startbildschirm", "vorwaerts", "vorwärts")
         private val Sections = mapOf(
             setOf("home", "la home", "schermata principale") to Section.HOME,
-            setOf("musica", "la musica", "music") to Section.MUSIC,
-            setOf("mappa", "la mappa", "mappe", "map", "maps") to Section.MAP,
-            setOf("telefono", "il telefono", "rubrica", "phone", "contacts") to Section.PHONE,
-            setOf("veicolo", "il veicolo", "auto", "macchina", "la macchina", "vehicle", "car") to Section.VEHICLE,
-            setOf("notifiche", "le notifiche", "notifications") to Section.NOTIFICATIONS,
-            setOf("impostazioni", "le impostazioni", "settings") to Section.SETTINGS,
+            setOf("musica", "la musica", "music", "musik") to Section.MUSIC,
+            setOf("mappa", "la mappa", "mappe", "map", "maps", "karte", "karten", "navigation") to Section.MAP,
+            setOf("telefono", "il telefono", "rubrica", "phone", "contacts", "telefon", "anrufe", "kontakte") to Section.PHONE,
+            setOf("veicolo", "il veicolo", "auto", "macchina", "la macchina", "vehicle", "car", "fahrzeug") to Section.VEHICLE,
+            setOf("notifiche", "le notifiche", "notifications", "benachrichtigung", "benachrichtigungen", "nachrichten") to Section.NOTIFICATIONS,
+            setOf("impostazioni", "le impostazioni", "settings", "einstellung", "einstellungen") to Section.SETTINGS,
         )
     }
 }

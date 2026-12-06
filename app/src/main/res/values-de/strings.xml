@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BetterAuto</string>
+    <string name="app_name">BetterAutoDE</string>
     <string name="notification_channel">Head-Unit-Verbindung</string>
     <string name="notification_text">Android-Auto-Sitzung aktiv</string>
     <string name="problem_channel">Verbindungsprobleme</string>
@@ -49,7 +49,7 @@
     <string name="music_nothing_playing">Nichts wird abgespielt</string>
     <string name="music_start_hint">Starte Musik auf dem Smartphone oder wähle eine App aus der Leiste</string>
     <string name="music_play_app">%1$s abspielen</string>
-    <string name="music_access_hint">Erlaube BetterAuto auf dem Smartphone den Benachrichtigungszugriff, um deine Musik anzuzeigen</string>
+    <string name="music_access_hint">Erlaube BetterAutoDE auf dem Smartphone den Benachrichtigungszugriff, um deine Musik anzuzeigen</string>
     <string name="music_unknown_title">Unbekannter Titel</string>
     <string name="music_playing_from">Wiedergabe von %1$s</string>
     <string name="music_shuffle_on">Zufallswiedergabe an</string>
@@ -62,7 +62,7 @@
     <string name="music_pause">Pause</string>
     <string name="widget_map">Karte</string>
     <string name="map_searching">Suche Position…</string>
-    <string name="map_no_permission">Keine Position: Erlaube BetterAuto auf dem Smartphone den Standortzugriff</string>
+    <string name="map_no_permission">Keine Position: Erlaube BetterAutoDE auf dem Smartphone den Standortzugriff</string>
     <string name="map_phone_gps">Auto-GPS hat kein Signal · nutze Smartphone-GPS</string>
     <string name="map_estimated">Kein GPS · Position aus Fahrzeuggeschwindigkeit geschätzt</string>
     <string name="map_no_signal">Kein GPS-Signal · letzte bekannte Position</string>
@@ -175,7 +175,7 @@
     <string name="settings_units">Einheiten</string>
     <string name="settings_temperature_unit">Temperatur</string>
     <string name="option_metric">Metrisch (km)</string>
-    <string name="option_imperial">Imperial (mi)</string>
+    <string name="option_imperial">Imperial (Meilen)</string>
     <string name="option_celsius">°C</string>
     <string name="option_fahrenheit">°F</string>
     <string name="settings_debug">Debug-Overlay</string>
@@ -228,7 +228,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="wireless_title">Kabellos</string>
     <string name="wireless_card">Verbinde dich ohne Kabel über einen Wireless-Dongle oder eine kabellose Head Unit mit dem Auto</string>
     <string name="wireless_hint">Kopple den Dongle oder die Head Unit zuerst in den Bluetooth-Einstellungen dieses Smartphones. BetterAuto spricht dann per Bluetooth damit, verbindet sich mit seinem WLAN (Android fragt einmal nach) und startet die Sitzung. Das Kabel funktioniert wie gewohnt und hat Vorrang, wenn es eingesteckt ist. Schalte das offizielle Android Auto aus, damit es nicht um dieselbe Verbindung konkurriert.</string>
-    <string name="wireless_permissions">Für die kabellose Verbindung benötigt BetterAuto Bluetooth, WLAN-Geräte in der Nähe und das lokale Netzwerk.</string>
+    <string name="wireless_permissions">Für die kabellose Verbindung benötigt BetterAutoDE Bluetooth, WLAN-Geräte in der Nähe und das lokale Netzwerk.</string>
     <string name="wireless_pick">Gekoppelte Geräte</string>
     <string name="wireless_none_paired">Keine gekoppelten Bluetooth-Geräte: Kopple den Dongle oder die Head Unit in den Bluetooth-Einstellungen des Smartphones.</string>
     <string name="wireless_supported">Unterstützt kabelloses Android Auto</string>
@@ -256,9 +256,9 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="step_todo">Offen</string>
     <string name="step_optional">Optional</string>
     <string name="step_notifications_title">Benachrichtigungen</string>
-    <string name="step_notifications_text">Zeigt an, wenn BetterAuto mit dem Auto verbunden ist, inklusive Taste zum Senden des Tons dorthin.</string>
+    <string name="step_notifications_text">Zeigt an, wenn BetterAutoDE mit dem Auto verbunden ist, inklusive Taste zum Senden des Tons dorthin.</string>
     <string name="step_media_title">Medienzugriff</string>
-    <string name="step_media_text">Zeigt auf dem Auto-Display und auf dem Startbildschirm an, was läuft, und erlaubt die Steuerung. Aktiviere BetterAuto in der Liste.</string>
+    <string name="step_media_text">Zeigt auf dem Auto-Display und auf dem Startbildschirm an, was läuft, und erlaubt die Steuerung. Aktiviere BetterAutoDE in der Liste.</string>
     <string name="step_audio_title">Musik über die Autolautsprecher</string>
     <string name="step_audio_text_todo">Erlaube den Audiozugriff, damit die Musik im Auto abgespielt wird.</string>
     <string name="step_audio_text_ask">Funktioniert jetzt, aber Android fragt bei jeder Verbindung nach der Berechtigung. Um das zu überspringen, führe einmal am Computer aus:</string>
@@ -267,14 +267,14 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="step_android_auto_title">Android Auto deaktiviert</string>
     <string name="step_android_auto_text_todo">Android Auto ist aktiv und übernimmt die Fahrzeugverbindung. Öffne dessen Seite und tippe auf Deaktivieren. Falls dein Smartphone das nicht zulässt, führe am Computer aus:</string>
     <string name="step_shizuku_title">Shizuku (optional)</string>
-    <string name="step_shizuku_purpose">Mit Shizuku verschiebt BetterAuto den Smartphone-Ton wie das offizielle Android Auto ins Auto: keine Berechtigungsabfrage, kein Bildschirmfreigabe-Symbol, der Smartphone-Lautsprecher wird nicht stummgeschaltet, Apps mit Kopierschutz spielen ebenfalls ab und Navigationsansagen erreichen die Autolautsprecher. Mit USB-Kabel wird ein gerootetes Smartphone benötigt: Ohne Root stoppt Shizuku, sobald das Smartphone per Kabel mit dem Auto verbunden wird, und BetterAuto wechselt zurück zum Kopieren des Tons.</string>
+    <string name="step_shizuku_purpose">Mit Shizuku verschiebt BetterAutoDE den Smartphone-Ton wie das offizielle Android Auto ins Auto: keine Berechtigungsabfrage, kein Bildschirmfreigabe-Symbol, der Smartphone-Lautsprecher wird nicht stummgeschaltet, Apps mit Kopierschutz spielen ebenfalls ab und Navigationsansagen erreichen die Autolautsprecher. Mit USB-Kabel wird ein gerootetes Smartphone benötigt: Ohne Root stoppt Shizuku, sobald das Smartphone per Kabel mit dem Auto verbunden wird, und BetterAutoDE wechselt zurück zum Kopieren des Tons.</string>
     <string name="step_shizuku_text_missing">Ohne Shizuku wird der Ton mit diesen Einschränkungen kopiert. Shizuku ist kostenlos im Play Store erhältlich.</string>
     <string name="step_shizuku_text_stopped">Installiert, läuft aber nicht: Öffne es und starte es. Ohne Root stoppt es nach jedem Neustart des Smartphones und bei jeder Kabelverbindung zum Auto.</string>
-    <string name="step_shizuku_text_allow">Läuft: Erlaube BetterAuto die Nutzung.</string>
-    <string name="step_shizuku_text_ready">Läuft und BetterAuto darf es nutzen.</string>
+    <string name="step_shizuku_text_allow">Läuft: Erlaube BetterAutoDE die Nutzung.</string>
+    <string name="step_shizuku_text_ready">Läuft und BetterAutoDE darf es nutzen.</string>
     <string name="action_get_shizuku">Shizuku holen</string>
     <string name="action_open_shizuku">Shizuku öffnen</string>
-    <string name="step_android_auto_text_done">Das Auto verbindet sich mit BetterAuto.</string>
+    <string name="step_android_auto_text_done">Das Auto verbindet sich mit BetterAutoDE.</string>
     <string name="action_allow">Erlauben</string>
     <string name="action_open_settings">Einstellungen öffnen</string>
     <string name="action_copy">Kopieren</string>
@@ -286,7 +286,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="diagnostic_note">Um ein Problem zu melden, sende das Protokoll: Es enthält, was App und Auto getan haben – ohne Positionsdaten, Kontakte oder Nachrichten. Du entscheidest, wer es erhält.</string>
     <string name="diagnostic_send">Diagnoseprotokoll senden</string>
     <string name="diagnostic_preparing">Wird vorbereitet…</string>
-    <string name="diagnostic_subject">BetterAuto-Diagnoseprotokoll</string>
+    <string name="diagnostic_subject">BetterAutoDE-Diagnoseprotokoll</string>
     <string name="phone_settings_title">Auto-Display</string>
     <string name="phone_settings_hint">Änderungen erscheinen sofort im Auto, auch während einer Verbindung.</string>
     <string name="settings_contact_names">Kontaktnamen</string>
@@ -296,7 +296,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="phone_tab_favorites">Favoriten</string>
     <string name="phone_tab_contacts">Kontakte</string>
     <string name="phone_tab_keypad">Tastatur</string>
-    <string name="phone_no_access">Erlaube Telefon- und Kontaktzugriff in der BetterAuto-App auf dem Smartphone</string>
+    <string name="phone_no_access">Erlaube Telefon- und Kontaktzugriff in der BetterAutoDE-App auf dem Smartphone</string>
     <string name="phone_no_recents">Keine letzten Anrufe</string>
     <string name="phone_no_favorites">Keine Favoriten: Markiere Kontakte in der Kontakte-App des Smartphones mit einem Stern</string>
     <string name="phone_no_contacts">Keine Kontakte mit Telefonnummer</string>
@@ -323,7 +323,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="call_others">+%1$d Anruf</string>
     <string name="step_phone_title">Telefon und Kontakte</string>
     <string name="step_phone_text">Letzte Anrufe, Favoriten und Kontakte auf dem Auto-Display sowie Anrufe annehmen und steuern vom Auto aus. Der Ton läuft über das Bluetooth des Autos.</string>
-    <string name="step_phone_text_calls">Kontakte und letzte Anrufe sind bereit. Auf neueren Android-Versionen erscheinen Anrufe im Auto erst, wenn BetterAuto sie verwalten darf: Mit Shizuku geschieht das automatisch, sonst einmal am Computer ausführen:</string>
+    <string name="step_phone_text_calls">Kontakte und letzte Anrufe sind bereit. Auf neueren Android-Versionen erscheinen Anrufe im Auto erst, wenn BetterAutoDE sie verwalten darf: Mit Shizuku geschieht das automatisch, sonst einmal am Computer ausführen:</string>
     <string name="phone_settings_card">Startbildschirm, Anzeige, Musik, Sprache und mehr</string>
     <string name="nav_notifications">Benachrichtigungen</string>
     <string name="settings_no_apps">Noch keine Apps</string>
@@ -338,7 +338,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="option_hide">Verbergen</string>
     <string name="notif_title">Benachrichtigungen</string>
     <string name="notif_empty">Keine Benachrichtigungen</string>
-    <string name="notif_no_access">Erlaube BetterAuto auf dem Smartphone den Benachrichtigungszugriff</string>
+    <string name="notif_no_access">Erlaube BetterAutoDE auf dem Smartphone den Benachrichtigungszugriff</string>
     <string name="notif_quiet_on">Ruhemodus an</string>
     <string name="notif_quiet">Ruhig</string>
     <string name="notif_close">Benachrichtigungen schließen</string>
@@ -570,7 +570,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="widget_calendar">Kalender</string>
     <string name="widget_favorites">Favoriten</string>
     <string name="widget_weather">Wetter</string>
-    <string name="calendar_no_access">Erlaube Kalenderzugriff in der BetterAuto-App auf dem Smartphone</string>
+    <string name="calendar_no_access">Erlaube Kalenderzugriff in der BetterAutoDE-App auf dem Smartphone</string>
     <string name="calendar_empty">Heute und morgen nichts weiter anstehend</string>
     <string name="calendar_today">Heute</string>
     <string name="calendar_tomorrow">Morgen</string>
@@ -580,7 +580,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="calendar_until">bis %1$s</string>
     <string name="calendar_untitled">(Ohne Titel)</string>
     <string name="weather_none">Keine Wetter-App mit Widget auf dem Smartphone</string>
-    <string name="weather_setup_on_phone">Richte das Wetter-Widget in der BetterAuto-App auf dem Smartphone ein</string>
+    <string name="weather_setup_on_phone">Richte das Wetter-Widget in der BetterAutoDE-App auf dem Smartphone ein</string>
     <string name="widgets_need_calendar">Das Kalender-Widget benötigt Zugriff auf deine Kalender.</string>
     <string name="widgets_need_contacts">Das Favoriten-Widget benötigt Zugriff auf deine Kontakte.</string>
     <string name="widgets_need_weather">Das Wetter-Widget benötigt einmalig deine Freigabe, um das Widget der Wetter-App anzuzeigen.</string>
@@ -623,18 +623,18 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="smarthome_arrival_distance">Ab dieser Entfernung außerhalb der Ortszone (%1$d m):</string>
     <string name="smarthome_arrival_location_why">Das Auto-GPS wird genutzt, wenn es geteilt wird; sonst der Smartphone-Standort, nur während einer Fahrzeugsitzung.</string>
     <string name="smarthome_arrival_location_background">Erlaube Standort „Immer zulassen“: Das Auto verbindet sich von selbst, während die App im Hintergrund läuft, und ohne GPS-Signal (z. B. Garage) können nur Smartphone-Standortdaten die Tasten einblenden.</string>
-    <string name="smarthome_arrival_location_missing">Der Standort ist für BetterAuto aus: Die Tasten erscheinen nur, wenn das Auto sein GPS teilt.</string>
+    <string name="smarthome_arrival_location_missing">Der Standort ist für BetterAutoDE aus: Die Tasten erscheinen nur, wenn das Auto sein GPS teilt.</string>
     <string name="smarthome_km">%1$d km</string>
     <string name="smarthome_m">%1$d m</string>
     <string name="smarthome_card_connect">%1$s verbinden</string>
     <string name="smarthome_card_connect_text">Deine Tore, Lichter und Szenen auf dem Auto-Display</string>
     <string name="smarthome_card_linked">%1$s: %2$d Geräte im Auto</string>
-    <string name="smarthome_car_not_linked">Verbinde dein Smart Home in der BetterAuto-App auf dem Smartphone.</string>
+    <string name="smarthome_car_not_linked">Verbinde dein Smart Home in der BetterAutoDE-App auf dem Smartphone.</string>
     <string name="smarthome_car_loading">Lese Geräte…</string>
-    <string name="smarthome_car_none_chosen">Wähle Geräte in der BetterAuto-App auf dem Smartphone aus.</string>
+    <string name="smarthome_car_none_chosen">Wähle Geräte in der BetterAutoDE-App auf dem Smartphone aus.</string>
     <string name="smarthome_car_connecting">Verbinde…</string>
     <string name="smarthome_car_offline">Derzeit nicht erreichbar, erneuter Versuch</string>
-    <string name="smarthome_car_auth">In der BetterAuto-App auf dem Smartphone erneut anmelden</string>
+    <string name="smarthome_car_auth">In der BetterAutoDE-App auf dem Smartphone erneut anmelden</string>
     <string name="smarthome_area_all">Alle</string>
     <string name="smarthome_arrival_close">Schließen</string>
     <string name="smarthome_arrival_reopen">Ankunftstasten: %1$s</string>
@@ -676,7 +676,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="ha_status_offline">Derzeit nicht erreichbar</string>
     <string name="ha_status_auth_failed">Anmeldung abgelaufen</string>
     <string name="ha_link_hint">Nutze Tore, Lichter und Szenen vom Auto aus. Gib die Adresse ein, unter der Home Assistant von überall erreichbar ist, und melde dich an.</string>
-    <string name="ha_link_hint_app">Die Home-Assistant-App ist auf diesem Smartphone installiert: Verbinde BetterAuto mit demselben Zuhause. Gib die Adresse ein, unter der sie von überall erreichbar ist, und melde dich an.</string>
+    <string name="ha_link_hint_app">Die Home-Assistant-App ist auf diesem Smartphone installiert: Verbinde BetterAutoDE mit demselben Zuhause. Gib die Adresse ein, unter der sie von überall erreichbar ist, und melde dich an.</string>
     <string name="ha_link_url">Adresse</string>
     <string name="ha_link_url_hint">https://….ui.nabu.casa oder eigene Domain</string>
     <string name="ha_link_url_note">Die Adresse, die auch unterwegs funktioniert: Eine reine Heimnetz-Adresse ist vom Auto aus nicht erreichbar.</string>
@@ -691,7 +691,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="ha_link_working">Verbinde…</string>
     <string name="ha_link_refused">Home Assistant hat die Anmeldung abgelehnt. Erneut versuchen.</string>
     <string name="ha_link_unreachable">Home Assistant ist unter dieser Adresse nicht erreichbar.</string>
-    <string name="ha_link_switched">Diese Adresse funktioniert nur zu Hause: BetterAuto nutzt ab sofort %1$s, was auch vom Auto aus funktioniert.</string>
+    <string name="ha_link_switched">Diese Adresse funktioniert nur zu Hause: BetterAutoDE nutzt ab sofort %1$s, was auch vom Auto aus funktioniert.</string>
     <string name="ha_link_expired">Die Anmeldung ist abgelaufen oder wurde widerrufen: Trennen und erneut anmelden.</string>
     <string name="settings_cat_home">Startbildschirm</string>
     <string name="settings_cat_display">Anzeige</string>
@@ -804,7 +804,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="home_stack_next">Nächstes Widget: %1$s</string>
     <string name="home_stack_more">+%1$d</string>
     <string name="settings_widget_calendars_desc">Welche Smartphone-Kalender das Kalender-Widget anzeigt. Neue Kalender erscheinen automatisch.</string>
-    <string name="settings_weather_car_desc">Welche Wetter-App und welcher Ort: in der BetterAuto-App auf dem Smartphone gewählt.</string>
+    <string name="settings_weather_car_desc">Welche Wetter-App und welcher Ort: in der BetterAutoDE-App auf dem Smartphone gewählt.</string>
     <string name="settings_theme_desc">Tag- oder Nachtfarben. Auto folgt dem Signal des Autos; liefert das Auto keines, nachts zwischen Sonnenuntergang und Sonnenaufgang an deinem Standort. Zeitplan: nachts zwischen den unten stehenden Zeiten.</string>
     <string name="settings_night_from_desc">Wann die Nachtfarben bei Zeitplan beginnen – sowie bei Auto, wenn weder Auto noch Position eine Angabe liefern.</string>
     <string name="settings_night_until_desc">Wann die Tagfarben bei Zeitplan zurückkehren – sowie bei Auto, wenn weder Auto noch Position eine Angabe liefern.</string>
@@ -838,7 +838,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="settings_units_desc">Kilometer und bar oder Meilen und psi auf den Fahrzeugbildschirmen. Auto: wie in der Region des Smartphones üblich.</string>
     <string name="settings_temperature_unit_desc">°C oder °F für Temperaturen. Auto: wie in der Region des Smartphones üblich.</string>
     <string name="settings_engine_light_desc">Eine Warnleuchte in der oberen Leiste, solange das Auto Fehlercodes meldet; ein Tippen zeigt sie mit Bedeutung an.</string>
-    <string name="settings_smart_home_car_desc">Verbinde dein Smart Home und wähle Geräte in der BetterAuto-App auf dem Smartphone aus.</string>
+    <string name="settings_smart_home_car_desc">Verbinde dein Smart Home und wähle Geräte in der BetterAutoDE-App auf dem Smartphone aus.</string>
     <string name="settings_debug_desc">Technische Angaben über dem Auto-Display (Bildrate, Verbindung, Audio) zur Fehlersuche.</string>
     <string name="settings_touch_mapping_desc">Wie Berührungen vom Auto gelesen werden. Auto erkennt es selbst (manche Adapter melden die Displaygröße des Autos, senden aber das Bild) und merkt es sich pro Auto. Nur ändern, wenn Tippen daneben trifft.</string>
     <string name="settings_weather_desc">Das Widget welcher Wetter-App im Auto angezeigt wird. Auto wählt selbst eine aus.</string>
@@ -875,7 +875,7 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <!-- Apps: ours and the phone's, shown inside the launcher -->
     <string name="nav_apps">Apps</string>
     <string name="rail_slot_when_needed">Bei Bedarf</string>
-    <string name="apps_native">In BetterAuto</string>
+    <string name="apps_native">In BetterAutoDE</string>
     <string name="apps_phone">Vom Smartphone</string>
     <string name="apps_phone_none">Wähle die Smartphone-Apps für das Auto unter Einstellungen › Apps aus.</string>
     <string name="apps_phone_needs_shizuku">Smartphone-Apps öffnen im Auto, wenn Shizuku auf dem Smartphone läuft (ab Android 14).</string>
@@ -904,9 +904,9 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="phone_app_back_in_app">Zurück in der App</string>
     <string name="settings_cat_apps">Apps</string>
     <string name="settings_phone_apps">Smartphone-Apps</string>
-    <string name="settings_phone_apps_desc">Smartphone-Apps im Auto innerhalb von BetterAuto öffnen – auch bei gesperrtem Smartphone. Benötigt Shizuku und Android 14 oder neuer.</string>
+    <string name="settings_phone_apps_desc">Smartphone-Apps im Auto innerhalb von BetterAutoDE öffnen – auch bei gesperrtem Smartphone. Benötigt Shizuku und Android 14 oder neuer.</string>
     <string name="settings_phone_apps_note">Apps, die ihre Inhalte schützen (Netflix, Banking), bleiben im Auto schwarz. Apps, die nicht per Tastatur bedienbar sind, reagieren mit dem Regler evtl. nicht: Halte den Regler auf der App gedrückt und wähle „Zeiger verwenden“.</string>
-    <string name="settings_phone_apps_needs_shizuku">Shizuku läuft nicht oder erlaubt BetterAuto den Zugriff nicht: Smartphone-Apps werden im Auto nicht angezeigt.</string>
+    <string name="settings_phone_apps_needs_shizuku">Shizuku läuft nicht oder erlaubt BetterAutoDE den Zugriff nicht: Smartphone-Apps werden im Auto nicht angezeigt.</string>
     <string name="settings_phone_apps_needs_android">Dieses Smartphone kann seine Apps nicht im Auto anzeigen: Es wird Android 14 oder neuer benötigt.</string>
     <string name="settings_phone_apps_moving">Smartphone-Apps während der Fahrt</string>
     <string name="settings_phone_apps_moving_desc">Nur im Stand: Die App pausiert beim Anfahren und läuft beim Anhalten weiter. Immer: auch während der Fahrt.</string>

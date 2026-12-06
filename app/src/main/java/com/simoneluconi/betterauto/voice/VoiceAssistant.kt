@@ -576,7 +576,7 @@ object VoiceAssistant {
         }
     }
 
-    private val Biasing = listOf("chiama", "metti", "pausa", "avanti", "indietro", "apri", "cellulare", "casa", "lavoro")
+    private val Biasing = listOf("chiama", "metti", "pausa", "avanti", "indietro", "apri", "cellulare", "casa", "lavoro", "ruf", "anrufen", "spiel", "weiter", "zurueck", "zurück", "oeffne", "öffne", "navigiere", "fahr mich", "handy", "zuhause", "arbeit", "abbrechen")
 
     private const val STABLE_MS = 550L
     private const val MAX_LISTEN_MS = 9_000L
