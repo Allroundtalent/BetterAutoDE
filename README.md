@@ -21,6 +21,11 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 * **Telefon & Kontakte (`CALL_PHONE`, `READ_CONTACTS`):** Erforderlich für direkte Sprach-Anrufe per `ACTION_CALL` (z. B. *„Ruf Max an“*, *„Anrufen 01701234567“*, *„Call Anna“*).
 * **Hinweis zu Berechtigungen:** Ohne erteilte Laufzeitberechtigungen schlagen direkte Anrufe oder Kontaktsuchen fehl.
 
+## Fahrzeug & Nutzung
+
+* **Einsatz im Fahrzeug:** Als Car-Launcher bzw. Ergänzung im Zusammenspiel mit Android Auto gedacht – Bedienung während der Fahrt möglichst über Sprachbefehle oder kurze Interaktionen halten.
+* **Hinweis:** Experimentelle Funktionen wie Sprach-Anrufe (`ACTION_CALL`) oder Sprachantworten (`de-DE`) können je nach Gerät, Berechtigungen und Audio-Routing variieren.
+
 ## Download
 
 Den aktuellen Stand gibt es als APK direkt unter den Releases:
