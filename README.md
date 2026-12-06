@@ -15,6 +15,12 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 * **Karten-Widget & Einstellungen:** Kompaktes `MapWidget` mit Anzeige der bevorzugten Navigations-App und angepassten Einstellungsbereichen.
 * **Sicherheit & Stabilität:** Verschlüsselung des Gemini-API-Keys in `BuildConfig` sowie Bereinigung von Audio- und Build-/Klammerfehlern.
 
+## Berechtigungen & Sprachbefehle
+
+* **Benachrichtigungszugriff:** Erforderlich für das Vorlesen eingehender Benachrichtigungen (inkl. WhatsApp) sowie für Sprachantworten (`de-DE`).
+* **Telefon & Kontakte (`CALL_PHONE`, `READ_CONTACTS`):** Erforderlich für direkte Sprach-Anrufe per `ACTION_CALL` (z. B. *„Ruf Max an“*, *„Anrufen 01701234567“*, *„Call Anna“*).
+* **Hinweis zu Berechtigungen:** Ohne erteilte Laufzeitberechtigungen schlagen direkte Anrufe oder Kontaktsuchen fehl.
+
 ## Download
 
 Den aktuellen Stand gibt es als APK direkt unter den Releases:
