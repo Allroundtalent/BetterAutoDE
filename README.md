@@ -9,7 +9,8 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 
 * **Bevorzugte Navigations-App:** Startet die ausgewählte Navigations-App – inklusive Auswahl-Overlay (u. a. per Long-Press und Map-Rail-Button) sowie Filterung auf Navigations-Apps.
 * **Benachrichtigungen & WhatsApp vorlesen:** Liest eingehende Benachrichtigungen (inklusive WhatsApp) auf Deutsch vor, unterstützt Sprachantworten (`de-DE`) und bietet ein kompakteres Banner.
-* **Start-Audio beim Öffnen:** Spielt beim Start des Launchers eine Start-MP3 ab (ohne blockierenden Audio-Fokus) und respektiert `startOnHome` auf dem `HOME`-Screen.
+* **Sprach-Anruf (`ACTION_CALL`):** Startet Anrufe per Name (Kontaktsuche) oder Nummer über `ruf`, `rufe`, `anrufen` oder `call` (erfordert `CALL_PHONE` und `READ_CONTACTS`; noch experimentell).
+* **Start-Audio beim Öffnen:** Spielt beim Öffnen eine Start-MP3 ab (ohne blockierenden Audio-Fokus) und beachtet `startOnHome` beim Start auf dem `HOME`-Screen.
 * **App-Sortierung & Bedienbarkeit:** Sortierfunktion im Apps-Screen, Erhalt von Einträgen anderer App-Gruppen beim Umsortieren sowie übersetzte Bedienelemente (z. B. „Zurücksetzen“).
 * **Karten-Widget & Einstellungen:** Kompaktes `MapWidget` mit Anzeige der bevorzugten Navigations-App und angepassten Einstellungsbereichen.
 * **Sicherheit & Stabilität:** Verschlüsselung des Gemini-API-Keys in `BuildConfig` sowie Bereinigung von Audio- und Build-/Klammerfehlern.
