@@ -53,25 +53,22 @@ fun MapWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
             .background(colors.map.land)
             .carClickable(shape, stringResource(R.string.widget_map)) { settings.launchPreferredNavOrFallback(context) { settings.setSection(Section.MAP) } },
     ) {
+        CarMap(state, orientation, interactive = false, Modifier.fillMaxSize(), arrow = 50.dp, autoZoom = autoZoom)
+        // Over the map, so a tap reaches the widget and not the map under it
+        Box(Modifier.matchParentSize().pointerInput(Unit) {})
+        // During a guidance the next maneuver, as on the Map section (where the way to end it is); not in a place too
+        // small to leave any map around it
+        val roomForCard = maxWidth >= CARD_MIN_WIDTH && maxHeight >= CARD_MIN_HEIGHT
+        Column(Modifier.align(Alignment.TopStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (pkg != null) {
             val label = remember(pkg) { runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.CenterStart) {
-                androidx.compose.foundation.text.BasicText(text = label, style = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)))
-            }
-        } else {
-            CarMap(state, orientation, interactive = false, Modifier.fillMaxSize(), arrow = 50.dp, autoZoom = autoZoom)
-            // Over the map, so a tap reaches the widget and not the map under it
-            Box(Modifier.matchParentSize().pointerInput(Unit) {})
-            // During a guidance the next maneuver, as on the Map section (where the way to end it is); not in a place too
-            // small to leave any map around it
-            val roomForCard = maxWidth >= CARD_MIN_WIDTH && maxHeight >= CARD_MIN_HEIGHT
-            Column(Modifier.align(Alignment.TopStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                nav?.takeIf { roomForCard }?.let { ManeuverCard(it, compact = true) }
-                MapStatus(compact = true)
-            }
-            MapAttribution(Modifier.align(Alignment.BottomStart).padding(10.dp))
-            if (showLimit && limit != null) SpeedLimitSign(limit, 60.dp, Modifier.align(Alignment.BottomEnd).padding(14.dp))
+            androidx.compose.foundation.text.BasicText(text = label, style = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)))
         }
+        nav?.takeIf { roomForCard }?.let { ManeuverCard(it, compact = true) }
+        MapStatus(compact = true)
+        }
+        MapAttribution(Modifier.align(Alignment.BottomStart).padding(10.dp))
+        if (showLimit && limit != null) SpeedLimitSign(limit, 60.dp, Modifier.align(Alignment.BottomEnd).padding(14.dp))
     }
 }
 
