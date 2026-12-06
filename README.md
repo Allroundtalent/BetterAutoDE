@@ -1,3 +1,6 @@
+> [!CAUTION]
+> **Warnung:** Sämtliche Zusätze und experimentelle Funktionen (einschließlich Sprach-Anruf per `ACTION_CALL`, `CALL_PHONE` und `READ_CONTACTS`) können zu Fehlern, Abstürzen oder unerwünschtem Verhalten führen.
+
 > **Hinweis:** Der Sprach-Anruf (`ACTION_CALL` mit `CALL_PHONE` und `READ_CONTACTS`) ist noch experimentell und kann fehlerbehaftet sein.
 
 # BetterAutoDE
