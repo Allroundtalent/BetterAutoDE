@@ -62,7 +62,13 @@ fun NavAppPickerOverlay() {
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)).carClickable(RectangleShape, "Schließen") { NavPickerOpen.hide() }, contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth(0.75f).background(col.surface, RoundedCornerShape(16.dp)).carClickable(RoundedCornerShape(16.dp), "Dialog") {}.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CarLabel("Navi-App wählen", 20.sp, col.text, weight = FontWeight.Bold)
-            NavList(c, sel, { s.setPreferredNavPackage(it); NavPickerOpen.hide() }, Modifier)
+            NavList(c, sel, { pkg ->
+                s.setPreferredNavPackage(pkg)
+                NavPickerOpen.hide()
+                pkg?.let { c.packageManager.getLaunchIntentForPackage(it) }?.let { intent ->
+                    runCatching { c.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            }, Modifier)
         }
     }
 }
