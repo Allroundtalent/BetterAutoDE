@@ -101,3 +101,11 @@ private fun listLaunchableApps(c: Context): List<Pair<String, String>> {
 private fun appLabel(c: Context, pkg: String): String? = try {
     c.packageManager.getApplicationLabel(c.packageManager.getApplicationInfo(pkg, 0)).toString()
 } catch (_: Exception) { null }
+
+private fun isLikelyNavApp(pkg: String, label: String): Boolean {
+    val p = pkg.lowercase()
+    val l = label.lowercase()
+    val exact = setOf("com.google.android.apps.maps", "com.waze", "com.tomtom.gplay.navapp", "net.osmand", "net.osmand.plus", "com.here.app.maps", "com.generalmagic.magicearth", "com.sygic.aura", "com.petalmaps.android")
+    if (p in exact) return true
+    return listOf("maps", "navi", "navigation", "gps", "route", "waze", "tomtom", "osmand", "here", "sygic", "petal").any { p.contains(it) || l.contains(it) }
+}
