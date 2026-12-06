@@ -2,6 +2,10 @@ package com.simoneluconi.betterauto.voice
 
 import android.content.Context
 import android.content.Intent
+import android.provider.ContactsContract
+import android.net.Uri
+import android.content.pm.PackageManager
+import android.Manifest
 import android.os.Bundle
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
@@ -272,6 +276,24 @@ object GeminiVoice {
             val msg = if (ok) "Navigation nach $dest gestartet." else "Navigation fehlgeschlagen."
             _statusText.value = msg; Speech.say(context, msg); return true
         }
+        Regex("^(?:ruf|rufe|anrufen|call)\\s+(.+?)(?:\\s+an)?$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            val rawTarget = m.groupValues[1].trim()
+            val cleanNumber = rawTarget.replace(Regex("[\\s\\-/()]"), "")
+            val phoneNumber = if (cleanNumber.matches(Regex("^\\+?[0-9]{3,}$"))) cleanNumber
+            else {
+                if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                    val msg = "Kontaktberechtigung fehlt."; _statusText.value = msg; Speech.say(context, msg); return true
+                }
+                lookupPhoneNumber(context, rawTarget)
+            }
+            if (phoneNumber.isNullOrBlank()) { val msg = "Kein Kontakt für $rawTarget gefunden."; _statusText.value = msg; Speech.say(context, msg); return true }
+            if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+                val msg = "Anrufberechtigung fehlt."; _statusText.value = msg; Speech.say(context, msg); return true
+            }
+            val ok = runCatching { context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:$phoneNumber")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+            val msg = if (ok) "Rufe $rawTarget an." else "Anruf fehlgeschlagen."
+            _statusText.value = msg; Speech.say(context, msg); return true
+        }
         return false
     }
 
@@ -337,4 +359,8 @@ object GeminiVoice {
             "Nächster Termin: $title, ${fmt.format(java.util.Date(next.begin))}."
         }
     }
+    private fun lookupPhoneNumber(context: Context, nameQuery: String): String? = runCatching {
+        context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$nameQuery%"), null)?.use { if (it.moveToFirst()) it.getString(0)?.trim() else null }
+    }.getOrNull()
+
 }
