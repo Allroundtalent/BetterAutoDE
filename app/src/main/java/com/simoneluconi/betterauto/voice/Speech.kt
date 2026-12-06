@@ -1,6 +1,10 @@
 package com.simoneluconi.betterauto.voice
 
 import android.content.Context
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -71,12 +75,45 @@ object Speech {
     fun cancelTone() = tones(listOf(440.0))
 
     fun playStartup(context: Context) {
-        runCatching {
-            val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-            val mp = MediaPlayer.create(context.applicationContext, R.raw.startup, attrs, 0)
-            mp?.setOnCompletionListener { it.release() }
-            mp?.start()
+        fun startPlayer(appCtx: Context) {
+            runCatching {
+                val am = appCtx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+                val focusReq = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attrs)
+                    .build()
+                am?.requestAudioFocus(focusReq)
+                val mp = MediaPlayer.create(appCtx, R.raw.startup, attrs, 0)
+                if (mp == null) {
+                    runCatching { am?.abandonAudioFocusRequest(focusReq) }
+                    return
+                }
+                mp.setOnCompletionListener {
+                    it.release()
+                    runCatching { am?.abandonAudioFocusRequest(focusReq) }
+                }
+                mp.setOnErrorListener { player, _, _ ->
+                    player.release()
+                    runCatching { am?.abandonAudioFocusRequest(focusReq) }
+                    true
+                }
+                mp.start()
+            }
         }
+        fun schedule(remainingTries: Int) {
+            Handler(Looper.getMainLooper()).postDelayed({
+                val appCtx = context.applicationContext
+                if (tts?.isSpeaking == true && remainingTries > 0) {
+                    schedule(remainingTries - 1)
+                } else {
+                    startPlayer(appCtx)
+                }
+            }, 1800L)
+        }
+        schedule(4)
     }
 
     private fun tones(frequencies: List<Double>) {

@@ -197,7 +197,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
         var had = false
         val startOnHome = settings.startOnHome.value
         Trip.places.collect { places ->
-            if (places.isNotEmpty() && !had && !startOnHome) {
+            if (places.isNotEmpty() && !had && !settings.startOnHome.value) {
                 settings.setSection(Section.MAP)
                 focusMap++
             }
@@ -205,11 +205,15 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
         }
     }
     LaunchedEffect(Unit) {
-        Trip.offer.filterNotNull().collect { settings.setSection(Section.MAP) }
+        Trip.offer.filterNotNull().collect {
+            if (!settings.startOnHome.value) settings.setSection(Section.MAP)
+        }
     }
     // A new trip's routes to choose from, also one that replaces the trip there was: shown on the map
     LaunchedEffect(Unit) {
-        Navigation.preview.map { it != null }.distinctUntilChanged().filter { it }.collect { settings.setSection(Section.MAP) }
+        Navigation.preview.map { it != null }.distinctUntilChanged().filter { it }.collect {
+            if (!settings.startOnHome.value) settings.setSection(Section.MAP)
+        }
     }
     // After a group closes, the focus goes back to the bar once it shows the new section
     var refocusRail by remember { mutableIntStateOf(0) }
