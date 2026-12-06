@@ -876,6 +876,8 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
 
     <!-- Apps: ours and the phone's, shown inside the launcher -->
     <string name="nav_apps">Apps</string>
+    <string name="nav_app_title">Navi-App</string>
+    <string name="settings_nav_app_desc">Wähle, welche installierte App für die Navigation geöffnet wird, oder nutze die integrierte Karte.</string>
     <string name="rail_slot_when_needed">Bei Bedarf</string>
     <string name="apps_native">In BetterAutoDE</string>
     <string name="apps_phone">Vom Smartphone</string>

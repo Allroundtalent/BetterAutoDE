@@ -1,6 +1,8 @@
 package com.simoneluconi.betterauto.map.nav
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.media.AudioAttributes
 import android.os.SystemClock
 import android.speech.tts.TextToSpeech
@@ -341,7 +343,7 @@ object Navigation {
         val moving = now != null && movedOff(now, from) || (from.speedMs ?: 0f) > MOVING_OFF_MS
         if (moving || previewGo.value) {
             EventLog.log("Navigation: route 1 of ${routes.size} taken (${if (moving) "already moving" else "go"})")
-            begin(routes.first(), places, speakFirst)
+            startRoute(routes.first(), places, speakFirst)
             _preview.value = null
             previewGo.value = false
             return RouteResult.FOUND
@@ -371,7 +373,7 @@ object Navigation {
             throw e
         }
         // The route on the map before the choice goes, so the map never draws a frame with neither
-        begin(chosen, places, speakFirst)
+        startRoute(chosen, places, speakFirst)
         _preview.value = null
         previewGo.value = false
         return RouteResult.FOUND
@@ -456,6 +458,17 @@ object Navigation {
     }
 
     /** [route] followed from its start. */
+    private fun startRoute(route: NavRoute, places: List<Destination>, speakFirst: Boolean) {
+        val ctx = appContext
+        val pkg = ctx?.let { LauncherSettings.get(it).preferredNavPackage.value?.trim() }.orEmpty()
+        val dest = places.lastOrNull()
+        if (ctx != null && pkg.isNotEmpty() && dest != null) {
+            val uri = if (dest.latitude.isFinite() && dest.longitude.isFinite()) Uri.parse("google.navigation:q=${dest.latitude},${dest.longitude}") else Uri.parse("geo:0,0?q=${Uri.encode(dest.name)}")
+            val ok = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+            if (ok) { _planning.value = null; return }
+        }
+        begin(route, places, speakFirst)
+    }
     private fun begin(route: NavRoute, places: List<Destination>, speakFirst: Boolean) {
         lastIndex = 0
         lastAlong = 0.0

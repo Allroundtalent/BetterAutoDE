@@ -8,6 +8,8 @@ import com.simoneluconi.betterauto.settings.SettingsCategory
 import com.simoneluconi.betterauto.settings.WidgetType
 import com.simoneluconi.betterauto.ui.map.RouteServerPhoneSettings
 import com.simoneluconi.betterauto.ui.map.routeServerSummary
+import com.simoneluconi.betterauto.ui.map.NavAppPhoneSettings
+import com.simoneluconi.betterauto.ui.map.navAppSummary
 import com.simoneluconi.betterauto.ui.smarthome.SmartHomePhoneSettings
 import com.simoneluconi.betterauto.ui.smarthome.smartHomeSummary
 
@@ -56,6 +58,8 @@ object PhoneSettingsSections {
             summary = { smartHomeSummary() }) { SmartHomePhoneSettings() },
         Section("route_server", SettingsCategory.MAP, R.string.route_server_title, R.string.settings_route_server_desc, more = true,
             summary = { routeServerSummary() }) { RouteServerPhoneSettings() },
+        Section("nav_app", SettingsCategory.MAP, R.string.nav_app_title, R.string.settings_nav_app_desc,
+            summary = { navAppSummary() }) { NavAppPhoneSettings() },
     )
 
     private class Section(

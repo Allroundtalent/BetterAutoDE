@@ -236,6 +236,14 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         prefs.edit { if (value == null) remove(KEY_ROUTE_SERVER) else putString(KEY_ROUTE_SERVER, value) }
     }
 
+    private val _preferredNavPackage = MutableStateFlow(prefs.getString(KEY_PREFERRED_NAV_PACKAGE, null))
+    val preferredNavPackage: StateFlow<String?> = _preferredNavPackage
+
+    fun setPreferredNavPackage(value: String?) {
+        _preferredNavPackage.value = value
+        prefs.edit { if (value == null) remove(KEY_PREFERRED_NAV_PACKAGE) else putString(KEY_PREFERRED_NAV_PACKAGE, value) }
+    }
+
     private val _showEngineLight = boolFlow(KEY_SHOW_ENGINE, true)
     val showEngineLight: StateFlow<Boolean> = _showEngineLight
 
@@ -709,6 +717,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_SHOW_SPEED_LIMIT = "show_speed_limit"
         private const val KEY_GUIDANCE_VOICE = "guidance_voice"
         private const val KEY_ROUTE_SERVER = "route_server"
+        private const val KEY_PREFERRED_NAV_PACKAGE = "preferred_nav_package"
         private const val KEY_ROUTE_SHORTEST = "route_shortest"
         private const val KEY_AVOID_TOLLS = "avoid_tolls"
         private const val KEY_AVOID_HIGHWAYS = "avoid_highways"

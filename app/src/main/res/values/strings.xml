@@ -873,6 +873,8 @@
 
     <!-- Apps: ours and the phone's, shown inside the launcher -->
     <string name="nav_apps">Apps</string>
+    <string name="nav_app_title">Navigation app</string>
+    <string name="settings_nav_app_desc">Choose which installed app opens for navigation, or keep the built-in map.</string>
     <string name="rail_slot_when_needed">When needed</string>
     <string name="apps_native">In BetterAuto</string>
     <string name="apps_phone">From the phone</string>
