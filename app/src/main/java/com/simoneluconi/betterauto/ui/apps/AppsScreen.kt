@@ -84,6 +84,9 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
     }
     val (media, phone) = lists
     val supported = remember(shizuku) { PhoneAppDisplay.supported(context) }
+    val sortedHomes = remember(homes, customOrder) { homes.sortByCustomOrder(customOrder) { "home:" + it.id } }
+    val sortedMedia = remember(media, customOrder) { media.sortByCustomOrder(customOrder) { "media:" + it.packageName } }
+    val sortedPhone = remember(phone, customOrder) { phone.sortByCustomOrder(customOrder) { "phone:" + it.packageName } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -106,17 +109,38 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // The main control: a tile that is drawn (no phone tiles without Shizuku)
-            val first = homes.firstOrNull()?.id ?: media.firstOrNull()?.packageName ?: phone.firstOrNull()?.packageName?.takeIf { supported }
-            if (homes.isNotEmpty() || media.isNotEmpty()) {
+            val first = sortedHomes.firstOrNull()?.id ?: sortedMedia.firstOrNull()?.packageName ?: sortedPhone.firstOrNull()?.packageName?.takeIf { supported }
+
+            fun moveItem(groupKeys: List<String>, key: String, delta: Int) {
+                settings.setCustomAppOrder(moveKey(groupKeys, customOrder, key, delta))
+            }
+
+            if (sortedHomes.isNotEmpty() || sortedMedia.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { GroupTitle(stringResource(R.string.apps_native)) }
-                items(homes, key = { "home:" + it.id }) { home ->
-                    AppTile(home.name, isFirst = home.id == first, icon = { ProviderIcon(home, 64) }) {
+                val homeKeys = sortedHomes.map { "home:" + it.id }
+                items(sortedHomes, key = { "home:" + it.id }) { home ->
+                    val k = "home:" + home.id
+                    AppTile(
+                        name = home.name,
+                        isFirst = home.id == first,
+                        reorderMode = reorderMode,
+                        onMove = { delta -> moveItem(homeKeys, k, delta) },
+                        icon = { ProviderIcon(home, 64) }
+                    ) {
                         SmartHome.screenProvider.value = home.id
                         settings.setSection(Section.SMART_HOME)
                     }
                 }
-                items(media, key = { "media:" + it.packageName }) { app ->
-                    AppTile(app.label, isFirst = app.packageName == first, icon = { AppIcon(app.icon, phone = false) }) {
+                val mediaKeys = sortedMedia.map { "media:" + it.packageName }
+                items(sortedMedia, key = { "media:" + it.packageName }) { app ->
+                    val k = "media:" + app.packageName
+                    AppTile(
+                        name = app.label,
+                        isFirst = app.packageName == first,
+                        reorderMode = reorderMode,
+                        onMove = { delta -> moveItem(mediaKeys, k, delta) },
+                        icon = { AppIcon(app.icon, phone = false) }
+                    ) {
                         NowPlaying.open(app.packageName)
                         settings.setSection(Section.MUSIC)
                     }
@@ -126,14 +150,22 @@ fun AppsScreen(settings: LauncherSettings, modifier: Modifier = Modifier) {
             when {
                 !supported -> item(span = { GridItemSpan(maxLineSpan) }) { Note(stringResource(R.string.apps_phone_needs_shizuku)) }
                 phone.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) { Note(stringResource(R.string.apps_phone_none)) }
-                else -> items(phone, key = { "phone:" + it.packageName }) { app ->
-                    AppTile(
-                        app.label, isFirst = app.packageName == first, label = stringResource(R.string.app_from_phone, app.label),
-                        icon = { AppIcon(app.icon, phone = true) },
-                    ) { byKnob ->
-                        PhoneAppOpening.takeKnob = byKnob
-                        PhoneAppDisplay.open(app.packageName)
-                        settings.setSection(Section.PHONE_APP)
+                else -> {
+                    val phoneKeys = sortedPhone.map { "phone:" + it.packageName }
+                    items(sortedPhone, key = { "phone:" + it.packageName }) { app ->
+                        val k = "phone:" + app.packageName
+                        AppTile(
+                            name = app.label,
+                            isFirst = app.packageName == first,
+                            label = stringResource(R.string.app_from_phone, app.label),
+                            reorderMode = reorderMode,
+                            onMove = { delta -> moveItem(phoneKeys, k, delta) },
+                            icon = { AppIcon(app.icon, phone = true) },
+                        ) { byKnob ->
+                            PhoneAppOpening.takeKnob = byKnob
+                            PhoneAppDisplay.open(app.packageName)
+                            settings.setSection(Section.PHONE_APP)
+                        }
                     }
                 }
             }
@@ -165,7 +197,7 @@ private fun AppTile(name: String, isFirst: Boolean, label: String = name, reorde
     val colors = LocalCarColors.current
     val shape = RoundedCornerShape(24.dp)
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.contentFocus(isFirst).onFocusChanged { focused = it.hasFocus }.carClickable(shape, label) { onClick(focused) }.background(colors.surface, shape).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.contentFocus(isFirst).onFocusChanged { focused = it.hasFocus }.carClickable(shape, label) { if (!reorderMode) onClick(focused) }.background(colors.surface, shape).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         icon()
         CarLabel(name, 18.sp, colors.text, Modifier.fillMaxWidth(), weight = FontWeight.Bold, textAlign = TextAlign.Center, shrinkToFit = true)
         if (reorderMode) {
