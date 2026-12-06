@@ -345,6 +345,8 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="notif_quiet_off">Ruhemodus aus</string>
     <string name="notif_clear_all">Alle löschen</string>
     <string name="notif_dismiss">Schließen</string>
+    <string name="notif_reply">Antworten</string>
+    <string name="notif_reply_hint">Antwort an %1$s diktieren</string>
     <string name="notif_mute_chat">Diesen Chat stummschalten</string>
     <string name="notif_mute_app">%1$s stummschalten</string>
     <string name="notif_open">Öffnen: %1$s</string>

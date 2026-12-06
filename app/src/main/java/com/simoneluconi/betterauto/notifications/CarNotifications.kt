@@ -1,6 +1,10 @@
 package com.simoneluconi.betterauto.notifications
 
 import android.app.Notification
+import androidx.core.app.RemoteInput
+import android.os.Bundle
+import android.content.Intent
+import android.app.PendingIntent
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
@@ -32,6 +36,11 @@ import kotlinx.coroutines.withContext
 
 data class NotificationMessage(val sender: String?, val text: String, val time: Long)
 
+data class ReplyAction(
+    val actionIntent: PendingIntent,
+    val resultKey: String,
+)
+
 /** A notification worth showing while driving: a message, a missed call, a reminder. */
 data class CarNotification(
     val key: String,
@@ -48,6 +57,7 @@ data class CarNotification(
     val time: Long,
     /** Sender or contact picture, when the app provides one. */
     val avatar: ImageBitmap?,
+    val replyAction: ReplyAction? = null,
 ) {
     val last: NotificationMessage? get() = messages.lastOrNull()
 }
@@ -337,6 +347,7 @@ object CarNotifications {
         }
         if (chatTitle.isBlank() && messages.isEmpty()) return null
 
+        val replyAction = extractReplyAction(n)
         val app = MediaApps.info(service, sbn.packageName)
         return CarNotification(
             key = sbn.key,
@@ -349,6 +360,7 @@ object CarNotifications {
             messages = messages,
             time = messages.lastOrNull()?.time?.takeIf { it > 0 } ?: sbn.postTime,
             avatar = n.getLargeIcon()?.let { iconBitmap(service, it) },
+            replyAction = replyAction,
         )
     }
 
@@ -377,6 +389,35 @@ object CarNotifications {
         Notification.CATEGORY_CALL, Notification.CATEGORY_LOCATION_SHARING, Notification.CATEGORY_STOPWATCH,
         Notification.CATEGORY_WORKOUT,
     )
+
+
+    fun reply(context: Context, notification: CarNotification, text: String): Boolean {
+        val reply = notification.replyAction ?: return false
+        val body = text.trim()
+        if (body.isEmpty()) return false
+        return runCatching {
+            val remoteInput = RemoteInput.Builder(reply.resultKey).build()
+            val fillIn = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            val bundle = Bundle().apply { putCharSequence(reply.resultKey, body) }
+            RemoteInput.addResultsToIntent(arrayOf(remoteInput), fillIn, bundle)
+            reply.actionIntent.send(context.applicationContext, 0, fillIn)
+            true
+        }.getOrElse {
+            EventLog.log("Notifications: reply failed: $it")
+            false
+        }
+    }
+
+    private fun extractReplyAction(n: Notification): ReplyAction? {
+        val count = NotificationCompat.getActionCount(n)
+        for (i in 0 until count) {
+            val action = NotificationCompat.getAction(n, i) ?: continue
+            val intent = action.actionIntent ?: continue
+            val input = action.remoteInputs?.firstOrNull { !it.resultKey.isNullOrBlank() } ?: continue
+            return ReplyAction(actionIntent = intent, resultKey = input.resultKey)
+        }
+        return null
+    }
 
     private const val MAX_MESSAGES = 12
     private const val DEBUG_KEY = "debug:"

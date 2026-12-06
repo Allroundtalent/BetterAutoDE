@@ -21,6 +21,7 @@ import com.simoneluconi.betterauto.map.nav.Navigation
 import com.simoneluconi.betterauto.map.nav.PlaceSearch
 import com.simoneluconi.betterauto.map.nav.Trip
 import com.simoneluconi.betterauto.media.NowPlaying
+import com.simoneluconi.betterauto.notifications.CarNotification
 import com.simoneluconi.betterauto.notifications.CarNotifications
 import com.simoneluconi.betterauto.notifications.NotificationContent
 import com.simoneluconi.betterauto.phone.Calls
@@ -79,6 +80,7 @@ object VoiceAssistant {
     private var parser = CommandParser(emptyList())
     private var resumeMusic = false
     private var heard = ""
+    private var replyTarget: CarNotification? = null
     private var pendingCommand: VoiceCommand? = null
     private var startedAt = 0L
     private var request: Intent? = null
@@ -116,6 +118,7 @@ object VoiceAssistant {
     }
 
     fun start(context: Context) {
+        replyTarget = null
         appContext = context.applicationContext
         val settings = LauncherSettings.get(appContext)
         if (!settings.voiceEnabled.value) return
@@ -169,7 +172,19 @@ object VoiceAssistant {
         _state.value = state
     }
 
+
+    fun startReply(context: Context, target: CarNotification) {
+        if (target.replyAction == null) return
+        start(context)
+        replyTarget = target
+        val replyHint = appContext.getString(R.string.notif_reply_hint, target.title)
+        (_state.value as? VoiceState.Listening)?.let {
+            _state.value = it.copy(hint = replyHint)
+        }
+    }
+
     fun cancel() {
+        replyTarget = null
         EventLog.log("Voice: cancelled")
         main.removeCallbacks(placeCall)
         main.removeCallbacks(choiceTimeout)
@@ -276,6 +291,24 @@ object VoiceAssistant {
     }
 
     private fun finish(understood: Boolean) {
+        val target = replyTarget
+        if (target != null) {
+            replyTarget = null
+            stopRecognition()
+            restoreMusic()
+            Speech.cancelTone()
+            val sent = heard.isNotBlank() && CarNotifications.reply(appContext, target, heard)
+            show(
+                VoiceState.Done(
+                    heard = heard,
+                    message = if (sent) appContext.getString(R.string.notif_reply) else voiceText(R.string.voice_not_understood),
+                    understood = sent,
+                ),
+                speak = false,
+            )
+            return
+        }
+
         if (_state.value !is VoiceState.Listening) return
         val command = pendingCommand
         if (understood && command != null) {

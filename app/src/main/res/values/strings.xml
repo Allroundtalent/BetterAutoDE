@@ -342,6 +342,8 @@
     <string name="notif_quiet_off">Quiet mode off</string>
     <string name="notif_clear_all">Clear all</string>
     <string name="notif_dismiss">Dismiss</string>
+    <string name="notif_reply">Reply</string>
+    <string name="notif_reply_hint">Dictate reply to %1$s</string>
     <string name="notif_mute_chat">Mute this chat</string>
     <string name="notif_mute_app">Mute %1$s</string>
     <string name="notif_open">Open: %1$s</string>

@@ -339,6 +339,8 @@
     <string name="notif_quiet_off">Modalità silenziosa disattivata</string>
     <string name="notif_clear_all">Cancella tutte</string>
     <string name="notif_dismiss">Rimuovi</string>
+    <string name="notif_reply">Rispondi</string>
+    <string name="notif_reply_hint">Detta risposta per %1$s</string>
     <string name="notif_mute_chat">Silenzia questa chat</string>
     <string name="notif_mute_app">Silenzia %1$s</string>
     <string name="notif_open">Apri: %1$s</string>

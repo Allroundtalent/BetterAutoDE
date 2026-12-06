@@ -340,7 +340,14 @@ private fun Detail(n: CarNotification, settings: LauncherSettings, hidden: Boole
                 }
             }
         }
+        val detailContext = androidx.compose.ui.platform.LocalContext.current
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (n.replyAction != null) {
+                ActionChip(stringResource(R.string.notif_reply), CarIcons.Mic) {
+                    onClose()
+                    com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(detailContext, n)
+                }
+            }
             ActionChip(stringResource(R.string.notif_dismiss), CarIcons.Check2) {
                 CarNotifications.dismiss(n)
                 onClose()
@@ -428,6 +435,21 @@ fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier
                 }
                 val preview = previewOf(current, contentHidden())
                 if (preview.isNotEmpty()) CarLabel(preview, 22.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
+            }
+            if (current.replyAction != null) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                Box(
+                    Modifier
+                        .carTapOnly {
+                            shown = null
+                            com.simoneluconi.betterauto.voice.VoiceAssistant.startReply(context, current)
+                        }
+                        .background(colors.surface2, androidx.compose.foundation.shape.CircleShape)
+                        .padding(14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CarIcon(CarIcons.Mic, colors.text, Modifier.size(24.dp))
+                }
             }
         }
     }
