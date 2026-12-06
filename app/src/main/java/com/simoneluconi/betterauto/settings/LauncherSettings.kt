@@ -766,14 +766,14 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
 
     fun launchPreferredNavOrFallback(context: Context, openBuiltInMap: () -> Unit): Boolean {
-        val pkg = preferredNavPackage.value
-        if (pkg != null) {
-            val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (intent != null && runCatching { context.startActivity(intent); true }.getOrDefault(false)) {
-                return true
-            }
+        val target = preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+        if (target != null) {
+            val launched = runCatching {
+                com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(target)
+                setSection(Section.PHONE_APP)
+                true
+            }.getOrDefault(false)
+            if (launched) return true
         }
         openBuiltInMap()
         return false

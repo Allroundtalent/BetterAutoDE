@@ -1,5 +1,6 @@
 package com.simoneluconi.betterauto.ui.map
 
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,8 @@ import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.ui.carClickable
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
 
+private const val WIDGET_TILT = 30.0
+
 /** The home's map: where the car is, following it; a tap or the knob opens the Map section. */
 @Composable
 fun MapWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
@@ -38,6 +41,7 @@ fun MapWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
     val showLimit by settings.showSpeedLimit.collectAsStateWithLifecycle()
     val limit = RoadInfo.state.collectAsStateWithLifecycle().value?.limit
     val nav by Navigation.state.collectAsStateWithLifecycle()
+    val pkg = settings.preferredNavPackage.collectAsStateWithLifecycle().value?.trim()?.takeIf { it.isNotEmpty() }
     // A step farther than the Map section: the widget is smaller
     val state = remember { CarMapState(zoom.level - 1, tilt = WIDGET_TILT) }
     LaunchedEffect(zoom) { state.setDefaultZoom(zoom.level - 1) }
@@ -49,22 +53,28 @@ fun MapWidget(settings: LauncherSettings, modifier: Modifier = Modifier) {
             .background(colors.map.land)
             .carClickable(shape, stringResource(R.string.widget_map)) { settings.launchPreferredNavOrFallback(context) { settings.setSection(Section.MAP) } },
     ) {
-        CarMap(state, orientation, interactive = false, Modifier.fillMaxSize(), arrow = 50.dp, autoZoom = autoZoom)
-        // Over the map, so a tap reaches the widget and not the map under it
-        Box(Modifier.matchParentSize().pointerInput(Unit) {})
-        // During a guidance the next maneuver, as on the Map section (where the way to end it is); not in a place too
-        // small to leave any map around it
-        val roomForCard = maxWidth >= CARD_MIN_WIDTH && maxHeight >= CARD_MIN_HEIGHT
-        Column(Modifier.align(Alignment.TopStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            nav?.takeIf { roomForCard }?.let { ManeuverCard(it, compact = true) }
-            MapStatus(compact = true)
+        if (pkg != null) {
+            val label = remember(pkg) { runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.CenterStart) {
+                androidx.compose.foundation.text.BasicText(text = label, style = androidx.compose.ui.text.TextStyle(color = androidx.compose.ui.graphics.Color.White, fontSize = androidx.compose.ui.unit.TextUnit(24f, androidx.compose.ui.unit.TextUnitType.Sp)))
+            }
+        } else {
+            CarMap(state, orientation, interactive = false, Modifier.fillMaxSize(), arrow = 50.dp, autoZoom = autoZoom)
+            // Over the map, so a tap reaches the widget and not the map under it
+            Box(Modifier.matchParentSize().pointerInput(Unit) {})
+            // During a guidance the next maneuver, as on the Map section (where the way to end it is); not in a place too
+            // small to leave any map around it
+            val roomForCard = maxWidth >= CARD_MIN_WIDTH && maxHeight >= CARD_MIN_HEIGHT
+            Column(Modifier.align(Alignment.TopStart).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                nav?.takeIf { roomForCard }?.let { ManeuverCard(it, compact = true) }
+                MapStatus(compact = true)
+            }
+            MapAttribution(Modifier.align(Alignment.BottomStart).padding(10.dp))
+            if (showLimit && limit != null) SpeedLimitSign(limit, 60.dp, Modifier.align(Alignment.BottomEnd).padding(14.dp))
         }
-        MapAttribution(Modifier.align(Alignment.BottomStart).padding(10.dp))
-        if (showLimit && limit != null) SpeedLimitSign(limit, 60.dp, Modifier.align(Alignment.BottomEnd).padding(14.dp))
     }
 }
 
-private const val WIDGET_TILT = 30.0
 
 /** The smallest widget the maneuver card is shown in. */
 private val CARD_MIN_WIDTH = 280.dp
