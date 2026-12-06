@@ -195,8 +195,9 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
     }
     LaunchedEffect(Unit) {
         var had = false
+        val startOnHome = settings.startOnHome.value
         Trip.places.collect { places ->
-            if (places.isNotEmpty() && !had) {
+            if (places.isNotEmpty() && !had && !startOnHome) {
                 settings.setSection(Section.MAP)
                 focusMap++
             }
