@@ -75,9 +75,34 @@ fun NavAppPickerOverlay() {
 
 @Composable
 private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modifier) {
-    val apps = remember(c, sel) { listLaunchableApps(c).filter { (pkg, lbl) -> isLikelyNavApp(pkg, lbl) || pkg == sel } }
+    val col = LocalCarColors.current
+    val allApps = remember(c) { listLaunchableApps(c) }
+    val navApps = remember(allApps, sel, c) {
+        val strict = listInstalledNavApps(c).toMap()
+        allApps.filter { (pkg, _) -> pkg in strict || pkg == sel }
+    }
     Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.forEach { (p, l) -> NavRow(l, p, sel == p) { onPick(if (sel == p) null else p) } }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            CarLabel(
+                "Installierte Navi-Apps",
+                14.sp,
+                col.text2,
+                weight = FontWeight.SemiBold,
+            )
+            CarLabel(
+                sel?.let { "Standard: ${appLabel(c, it) ?: it}" } ?: "Kein Standard gewählt (automatisch)",
+                12.sp,
+                if (sel != null) col.focus else col.text2,
+            )
+        }
+        if (navApps.isEmpty()) {
+            CarLabel("Keine Navi-App auf dem Smartphone erkannt.", 13.sp, col.text2)
+        } else {
+            navApps.forEach { (p, l) ->
+                val isDefault = sel == p
+                NavRow(l, p, isDefault) { onPick(if (isDefault) null else p) }
+            }
+        }
     }
 }
 
@@ -85,14 +110,45 @@ private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modi
 private fun NavRow(title: String, sub: String, active: Boolean, onClick: () -> Unit) {
     val col = LocalCarColors.current
     val sh = RoundedCornerShape(12.dp)
-    Row(Modifier.fillMaxWidth().background(if (active) col.focus.copy(alpha = 0.2f) else col.surface, sh).carClickable(sh, title, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(18.dp).background(if (active) col.focus else Color.Transparent, CircleShape).border(2.dp,if (active) col.focus else col.line,CircleShape))
-        Column {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(if (active) col.focus.copy(alpha = 0.2f) else col.surface, sh)
+            .carClickable(sh, title, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(18.dp)
+                .background(if (active) col.focus else Color.Transparent, CircleShape)
+                .border(2.dp, if (active) col.focus else col.line, CircleShape)
+        )
+        Column(Modifier.weight(1f)) {
             CarLabel(title, 16.sp, col.text, weight = FontWeight.SemiBold)
             CarLabel(sub, 12.sp, col.text2)
         }
-        if (active) CarLabel("Standard", 13.sp, col.focus, weight = FontWeight.Bold)
+        CarLabel(
+            if (active) "Standard" else "Als Standard",
+            13.sp,
+            if (active) col.focus else col.text2,
+            weight = FontWeight.Bold,
+        )
     }
+}
+
+private fun queryNavIntentPackages(c: Context): Set<String> {
+    val pm = c.packageManager
+    val uris = listOf("geo:0,0", "google.navigation:q=0,0")
+    val pkgs = mutableSetOf<String>()
+    for (u in uris) {
+        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u))
+        pm.queryIntentActivities(intent, 0).forEach { r ->
+            r.activityInfo?.packageName?.let { pkgs.add(it) }
+        }
+    }
+    return pkgs
 }
 
 private fun listLaunchableApps(c: Context): List<Pair<String, String>> {
@@ -113,12 +169,46 @@ private fun isLikelyNavApp(pkg: String, label: String): Boolean {
     val l = label.lowercase()
     val exact = setOf("com.google.android.apps.maps", "com.waze", "com.tomtom.gplay.navapp", "net.osmand", "net.osmand.plus", "com.here.app.maps", "com.generalmagic.magicearth", "com.sygic.aura", "com.petalmaps.android")
     if (p in exact) return true
-    return listOf("maps", "navi", "navigation", "gps", "route", "waze", "tomtom", "osmand", "here", "sygic", "petal").any { p.contains(it) || l.contains(it) }
+    return listOf("maps", "navi", "navigation", "gps", "route", "waze", "tomtom", "osmand", "here", "sygic", "petal", "horizon").any { p.contains(it) || l.contains(it) }
 }
 
+private fun isExcludedTransitNavApp(pkg: String, label: String): Boolean {
+    val p = pkg.lowercase()
+    val l = label.lowercase()
+    val blocked = listOf(
+        "fahrplan", "efa", "öpnv", "oepnv", "transit", "ticket", "bahn",
+        "db navigator", "nvvmobil", "nvv mobil", "nvv"
+    )
+    return blocked.any { p.contains(it) || l.contains(it) }
+}
 
-internal fun listInstalledNavApps(c: Context): List<Pair<String, String>> =
-    listLaunchableApps(c).filter { (pkg, lbl) -> isLikelyNavApp(pkg, lbl) }
+private fun isStrictNavCandidate(pkg: String, label: String, intentPkgs: Set<String>): Boolean {
+    if (isExcludedTransitNavApp(pkg, label)) return false
+    val p = pkg.lowercase()
+    val l = label.lowercase()
+    val exact = setOf(
+        "com.google.android.apps.maps",
+        "com.waze",
+        "com.tomtom.gplay.navapp",
+        "net.osmand",
+        "net.osmand.plus",
+        "com.here.app.maps",
+        "com.generalmagic.magicearth",
+        "com.sygic.aura",
+        "com.petalmaps.android"
+    )
+    if (p in exact) return true
+    val strongKeywords = listOf("horizon", "osmand", "waze", "tomtom", "sygic", "here", "petal", "navigation", "satnav")
+    if (strongKeywords.any { p.contains(it) || l.contains(it) }) return true
+    val hasMapOrNaviWord = p.contains("maps") || l.contains("maps") || l.contains("navi")
+    return pkg in intentPkgs && hasMapOrNaviWord
+}
+
+internal fun listInstalledNavApps(c: Context): List<Pair<String, String>> {
+    val allApps = listLaunchableApps(c)
+    val intentPkgs = queryNavIntentPackages(c)
+    return allApps.filter { (pkg, lbl) -> isStrictNavCandidate(pkg, lbl, intentPkgs) }
+}
 
 internal fun navAppDisplayLabel(c: Context, pkg: String?): String? {
     val target = pkg?.trim()?.takeIf { it.isNotEmpty() } ?: return null

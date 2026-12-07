@@ -175,7 +175,17 @@ fun AppRail(
                         modifier = mod,
                         onLongClick = { BarEditor.open(button.item) },
                     ) {
-                        if (button.item == RailItem.HOME) { val nav = resolveNavTargetPackage(context, settings.preferredNavPackage.value); if (nav != null) { PhoneAppDisplay.open(nav); settings.setSection(Section.PHONE_APP) } else settings.setSection(button.item.section) } else settings.setSection(button.item.section)
+                        if (button.item == RailItem.NAVIGATION) {
+                            val nav = resolveNavTargetPackage(context, settings.preferredNavPackage.value)
+                            if (nav != null) {
+                                PhoneAppDisplay.open(nav)
+                                settings.setSection(Section.PHONE_APP)
+                            } else {
+                                settings.setSection(Section.HOME)
+                            }
+                        } else {
+                            settings.setSection(button.item.section)
+                        }
                     }
                     is RailButtonSpec.Group -> GroupButton(
                         button.items, selected = button.items.any { it.lit() }, modifier = mod,

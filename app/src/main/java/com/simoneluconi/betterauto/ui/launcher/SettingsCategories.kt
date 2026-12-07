@@ -13,6 +13,7 @@ val SettingsCategory.icon: ImageVector
         SettingsCategory.NOTIFICATIONS -> CarIcons.Bell
         SettingsCategory.VOICE -> CarIcons.Mic
         SettingsCategory.VEHICLE -> CarIcons.Car
+        SettingsCategory.NAVIGATION -> CarIcons.Map
         SettingsCategory.SMART_HOME -> CarIcons.SmartHome
         SettingsCategory.APPS -> CarIcons.Apps
         SettingsCategory.ADVANCED -> CarIcons.Settings

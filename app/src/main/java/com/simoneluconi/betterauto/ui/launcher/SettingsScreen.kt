@@ -476,7 +476,7 @@ private fun NoteRow(item: PhoneNote, note: String?) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(Modifier.size(48.dp).background(colors.surface2, CircleShape), contentAlignment = Alignment.Center) {
-            CarIcon(CarIcons.Phone, colors.text2, Modifier.size(24.dp))
+            CarIcon(item.category.icon, colors.text2, Modifier.size(24.dp))
         }
         TitleBlock(stringResource(item.title), stringResource(item.description), note, Modifier.weight(1f))
         CarLabel(stringResource(R.string.settings_set_up_on_phone), 17.sp, colors.text2, Modifier.widthIn(max = 200.dp), maxLines = 2)

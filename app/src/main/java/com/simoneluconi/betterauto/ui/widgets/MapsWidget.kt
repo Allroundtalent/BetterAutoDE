@@ -56,9 +56,6 @@ fun MapsWidget(modifier: Modifier = Modifier) {
     val pictureListener = remember { PictureListener(context, launcherDensity, scale) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    LaunchedEffect(targetPkg) {
-        if (targetPkg != null) PhoneAppDisplay.open(targetPkg)
-    }
     LaunchedEffect(section) { if (section == Section.PHONE_APP) pictureListener.pause() else pictureListener.resume() }
     LaunchedEffect(scale, launcherDensity) {
         pictureListener.rescale(scale, launcherDensity)

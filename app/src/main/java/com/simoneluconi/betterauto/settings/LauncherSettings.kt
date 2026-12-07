@@ -44,7 +44,7 @@ enum class Section { HOME, MUSIC, PHONE, VEHICLE, NOTIFICATIONS, SETTINGS, SMART
  * Kinds of home widget; what each one shows and when it is offered is in `ui/widgets/HomeWidgets`.
  * [takesParam]: only meaningful with a parameter (which smart-home group), never a blank default.
  */
-enum class WidgetType(val takesParam: Boolean = false) { MUSIC, NOTIFICATIONS, CLOCK, CALENDAR, FAVORITES, WEATHER, SMART_HOME(takesParam = true) }
+enum class WidgetType(val takesParam: Boolean = false) { MUSIC, NOTIFICATIONS, CLOCK, CALENDAR, FAVORITES, WEATHER, MAP, SMART_HOME(takesParam = true) }
 
 /** How contact names are written and sorted: "Mario Rossi" or "Rossi Mario". */
 enum class NameOrder { FIRST_LAST, LAST_FIRST }

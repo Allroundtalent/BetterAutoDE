@@ -110,7 +110,7 @@ fun PhoneSettingsPage(onBack: () -> Unit, start: SettingsCategory? = null) {
         null -> stringResource(R.string.phone_settings_title)
         is SettingsPage.Category -> stringResource(page.category.title)
         is SettingsPage.Items -> SettingsCatalog.all.firstOrNull { it.key == page.key }?.let { stringResource(it.title) }.orEmpty()
-        is SettingsPage.Slot -> com.simoneluconi.betterauto.ui.widgets.HomeWidgets.placeTitle(context, page.index)
+        is SettingsPage.Slot -> context.getString(R.string.home_place, page.index + 1)
     }
     key(path) {
         PhonePage(title, onBack = ::up, scroll = scrolls.getOrPut(path) { ScrollState(0) }) {

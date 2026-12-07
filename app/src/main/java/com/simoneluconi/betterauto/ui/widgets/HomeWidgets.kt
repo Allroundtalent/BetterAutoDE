@@ -46,6 +46,7 @@ object HomeWidgets {
         HomeWidgetKind(WidgetType.CALENDAR, R.string.widget_calendar, CarIcons.Calendar) { _, settings, modifier ->
             CalendarWidget(settings, modifier)
         },
+        HomeWidgetKind(WidgetType.MAP, R.string.widget_map, CarIcons.Map) { _, _, modifier -> MapsWidget(modifier) },
         HomeWidgetKind(
             WidgetType.WEATHER, R.string.widget_weather, CarIcons.Weather,
             // Only with a weather app that has a widget: there is no weather of our own

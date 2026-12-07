@@ -6,6 +6,7 @@ enum class RailItem(val section: Section) {
     MUSIC(Section.MUSIC),
     PHONE(Section.PHONE),
     VEHICLE(Section.VEHICLE),
+    NAVIGATION(Section.PHONE_APP),
     NOTIFICATIONS(Section.NOTIFICATIONS),
     /** Hidden, it still comes when the phone's apps don't all fit in the bar ([RailLayout.phoneAppsRoom]). */
     APPS(Section.APPS),
@@ -20,6 +21,7 @@ data class RailEntry(val item: RailItem, val slot: RailSlot)
 object RailLayout {
     val Default = listOf(
         RailEntry(RailItem.HOME, RailSlot.BAR),
+        RailEntry(RailItem.NAVIGATION, RailSlot.BAR),
         RailEntry(RailItem.MUSIC, RailSlot.BAR),
         RailEntry(RailItem.PHONE, RailSlot.BAR),
         RailEntry(RailItem.VEHICLE, RailSlot.BAR),

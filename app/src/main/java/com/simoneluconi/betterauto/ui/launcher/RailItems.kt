@@ -10,6 +10,7 @@ import com.simoneluconi.betterauto.ui.CarIcons
 val RailItem.icon: ImageVector
     get() = when (this) {
         RailItem.HOME -> CarIcons.Home
+        RailItem.NAVIGATION -> CarIcons.Map
         RailItem.MUSIC -> CarIcons.Music
         RailItem.PHONE -> CarIcons.Phone
         RailItem.VEHICLE -> CarIcons.Car
@@ -21,6 +22,7 @@ val RailItem.icon: ImageVector
 val RailItem.label: Int
     get() = when (this) {
         RailItem.HOME -> R.string.nav_home
+        RailItem.NAVIGATION -> R.string.nav_map
         RailItem.MUSIC -> R.string.nav_music
         RailItem.PHONE -> R.string.nav_phone
         RailItem.VEHICLE -> R.string.nav_vehicle
