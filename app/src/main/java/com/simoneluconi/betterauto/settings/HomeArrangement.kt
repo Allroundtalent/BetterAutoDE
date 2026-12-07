@@ -117,6 +117,30 @@ data class HomeArrangement(val rows: Boolean, val lines: List<HomeLine>) {
             .filter { it.places.isNotEmpty() })
     }
 
+    /** Cycles place [index] across compact (S), normal (M), and large (L) weights. */
+    fun cycleSize(index: Int): HomeArrangement {
+        val (l, p) = locate(index) ?: return this
+        val steps = floatArrayOf(1.0f, 1.6f, 0.65f)
+        val lineSteps = floatArrayOf(1.0f, 1.45f, 0.75f)
+        return copy(lines = lines.mapIndexed { i, line ->
+            if (i != l) line
+            else if (line.places.size == 1) {
+                val nextLineWeight = nextStep(line.weight, lineSteps)
+                line.copy(weight = nextLineWeight)
+            } else {
+                line.copy(places = line.places.mapIndexed { j, place ->
+                    if (j != p) place else place.copy(weight = nextStep(place.weight, steps))
+                })
+            }
+        })
+    }
+
+    private fun nextStep(current: Float, steps: FloatArray): Float {
+        val idx = steps.indices.minByOrNull { kotlin.math.abs(steps[it] - current) } ?: 0
+        val nearest = steps[idx]
+        return if (kotlin.math.abs(nearest - current) < 0.08f) steps[(idx + 1) % steps.size] else steps[0]
+    }
+
     /** The drops place [index] can take: every other place, every gap in a line with room, every gap between lines. */
     fun drops(index: Int): List<HomeDrop> {
         val (from, at) = locate(index) ?: return emptyList()
@@ -340,8 +364,8 @@ data class HomeArrangement(val rows: Boolean, val lines: List<HomeLine>) {
  * [MIN_WIDTH] by [MIN_HEIGHT], so a widget stays readable at a glance.
  */
 object HomeRoom {
-    const val MIN_WIDTH = 260f
-    const val MIN_HEIGHT = 180f
+    const val MIN_WIDTH = 200f
+    const val MIN_HEIGHT = 140f
 
     /** Lines that fit along the screen, places that fit along a line, for [rows] or columns. */
     fun of(rows: Boolean, width: Float, height: Float, gap: Float): Pair<Int, Int> {

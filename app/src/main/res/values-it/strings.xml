@@ -120,8 +120,6 @@
     <string name="nav_spoken_stop_now">Stai arrivando alla tappa: %1$s</string>
     <string name="nav_spoken_stop_soon">la tappa: %1$s</string>
     <string name="nav_spoken_stop_reached">Tappa raggiunta. Poi si prosegue verso %1$s.</string>
-    <string name="nav_calculating">Calcolo del percorso…</string>
-    <string name="nav_offline">Il server dei percorsi non risponde: nuovo tentativo</string>
     <string name="nav_retry">Riprova</string>
     <string name="nav_resolving">Cerco il luogo…</string>
     <string name="nav_confirm_end">Premi ancora per terminare</string>
@@ -714,10 +712,6 @@
     <string name="nav_preview_motorways">Autostrade</string>
     <string name="nav_preview_ferries">Traghetti</string>
     <string name="nav_preview_slower">+%1$s</string>
-    <string name="settings_route_kind">Percorso</string>
-    <string name="settings_route_kind_desc">Più veloce: le strade più rapide. Più breve: meno chilometri, anche su strade più lente. Se lo cambi durante un viaggio, il percorso viene ricalcolato.</string>
-    <string name="option_route_fastest">Più veloce</string>
-    <string name="option_route_shortest">Più breve</string>
     <string name="settings_avoid_tolls">Evita pedaggi</string>
     <string name="settings_avoid_tolls_desc">Strade a pagamento solo dove non c\'è un\'altra strada.</string>
     <string name="settings_avoid_highways">Evita autostrade</string>
@@ -728,8 +722,6 @@
     <string name="settings_avoid_unpaved_desc">Strade sterrate o di ghiaia solo all\'inizio o alla fine del viaggio, o dove non c\'è un\'altra strada.</string>
     <string name="settings_avoid_cash_tolls">Evita pedaggi solo in contanti</string>
     <string name="settings_avoid_cash_tolls_desc">Caselli che accettano solo contanti, solo dove non c\'è un\'altra strada.</string>
-    <string name="settings_avoid_borders">Evita i confini</string>
-    <string name="settings_avoid_borders_desc">Il percorso resta in un solo paese, a meno che passare il confine non faccia risparmiare più di un\'ora.</string>
     <string name="settings_cat_smart_home">Casa intelligente</string>
     <string name="settings_cat_advanced">Avanzate</string>
     <string name="settings_more">Altre opzioni</string>

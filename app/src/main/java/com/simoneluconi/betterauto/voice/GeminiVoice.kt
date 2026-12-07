@@ -272,7 +272,24 @@ object GeminiVoice {
         }
         Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val dest = m.groupValues[1].trim()
-            val ok = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+            val prefPkg = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+            val geoUri = android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(dest))
+            val ok = runCatching {
+                val navIntent = Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply {
+                    if (prefPkg != null) setPackage(prefPkg)
+                }
+                context.startActivity(navIntent)
+                if (prefPkg != null) {
+                    com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg)
+                    com.simoneluconi.betterauto.settings.LauncherSettings.get(context).setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
+                }
+                true
+            }.getOrElse {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    true
+                }.getOrDefault(false)
+            }
             val msg = if (ok) "Navigation nach $dest gestartet." else "Navigation fehlgeschlagen."
             _statusText.value = msg; Speech.say(context, msg); return true
         }

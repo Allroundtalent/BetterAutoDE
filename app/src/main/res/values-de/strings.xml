@@ -122,8 +122,6 @@
     <string name="nav_spoken_stop_now">Du erreichst dein Zwischenziel %1$s</string>
     <string name="nav_spoken_stop_soon">dein Zwischenziel %1$s</string>
     <string name="nav_spoken_stop_reached">Zwischenziel erreicht. Weiter nach %1$s.</string>
-    <string name="nav_calculating">Route wird berechnet…</string>
-    <string name="nav_offline">Routenserver nicht erreichbar: erneuter Versuch</string>
     <string name="nav_retry">Erneut versuchen</string>
     <string name="nav_resolving">Suche Ort…</string>
     <string name="nav_confirm_end">Zum Beenden erneut drücken</string>
@@ -717,10 +715,6 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="nav_preview_motorways">Autobahnen</string>
     <string name="nav_preview_ferries">Fähren</string>
     <string name="nav_preview_slower">+%1$s</string>
-    <string name="settings_route_kind">Route</string>
-    <string name="settings_route_kind_desc">Schnellste: schnellste Straßen. Kürzeste: wenigste Kilometer, auch über langsamere Straßen. Während einer Fahrt geändert, wird die Route neu berechnet.</string>
-    <string name="option_route_fastest">Schnellste</string>
-    <string name="option_route_shortest">Kürzeste</string>
     <string name="settings_avoid_tolls">Maut vermeiden</string>
     <string name="settings_avoid_tolls_desc">Mautstraßen nur, wenn es keinen anderen Weg gibt.</string>
     <string name="settings_avoid_highways">Autobahnen vermeiden</string>
@@ -731,8 +725,6 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="settings_avoid_unpaved_desc">Feld- und Schotterwege nur am Anfang oder Ende der Fahrt, oder wenn es keinen anderen Weg gibt.</string>
     <string name="settings_avoid_cash_tolls">Mautstellen nur mit Barzahlung vermeiden</string>
     <string name="settings_avoid_cash_tolls_desc">Mautstellen, die nur Bargeld annehmen, nur wenn es keinen anderen Weg gibt.</string>
-    <string name="settings_avoid_borders">Grenzen vermeiden</string>
-    <string name="settings_avoid_borders_desc">Die Route bleibt in einem Land, es sei denn, das Überqueren spart mehr als eine Stunde.</string>
     <string name="settings_cat_smart_home">Smart Home</string>
     <string name="settings_cat_advanced">Erweitert</string>
     <string name="settings_more">Weitere Optionen</string>

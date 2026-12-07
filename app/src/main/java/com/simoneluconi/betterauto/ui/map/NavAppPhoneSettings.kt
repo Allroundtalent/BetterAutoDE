@@ -119,3 +119,18 @@ private fun isLikelyNavApp(pkg: String, label: String): Boolean {
     if (p in exact) return true
     return listOf("maps", "navi", "navigation", "gps", "route", "waze", "tomtom", "osmand", "here", "sygic", "petal").any { p.contains(it) || l.contains(it) }
 }
+
+
+internal fun listInstalledNavApps(c: Context): List<Pair<String, String>> =
+    listLaunchableApps(c).filter { (pkg, lbl) -> isLikelyNavApp(pkg, lbl) }
+
+internal fun navAppDisplayLabel(c: Context, pkg: String?): String? {
+    val target = pkg?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return appLabel(c, target) ?: target
+}
+
+internal fun resolveNavTargetPackage(c: Context, preferredPkg: String?): String? {
+    val pref = preferredPkg?.trim()?.takeIf { it.isNotEmpty() }
+    if (pref != null) return pref
+    return listInstalledNavApps(c).firstOrNull()?.first
+}
