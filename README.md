@@ -48,3 +48,8 @@ Den aktuellen Stand gibt es als APK direkt unter den Releases:
   - `AnimatedContent` in `LauncherRoot` und `SettingsScreen` verzichtet auf `scaleIn`; `rowFocus` ist mit `remember(categories)` an die Kategorien gebunden.
   - Weawow (`com.weawow`) als Wetterquelle in `WeatherProviders.kt` ergänzt.
   - Debug-APK-Builds mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
+## WIP / Navigation & Voice (v0.4.11-wip)
+- Menüreihenfolge angepasst (`Bevorzugte Navi-App` direkt unter `Musik`).
+- `PhoneAppDisplay`-Worker-Priorität auf `Thread.NORM_PRIORITY` gesetzt und doppelte `MapsWidget`-Starts entfernt.
+- `GeminiVoice` prüft leere Ziele, nutzt ausgelagerte Regex-Konstanten, öffnet bei bevorzugter Navi-App zuerst `PhoneAppDisplay` + `Section.PHONE_APP` vor dem `ACTION_VIEW`-Intent und fängt `SpeechRecognizer`-Fehler `11` mit einem einmaligen Neuversuch ab.
+- Wake-Words um **Jarvis**, **Bohne**, **Mokka**, **Auto**, **Gemini** und **Assistent** (inkl. `hey`/`ok`-Varianten) erweitert.
