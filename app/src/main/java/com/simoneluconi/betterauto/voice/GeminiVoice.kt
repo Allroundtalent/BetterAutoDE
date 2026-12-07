@@ -241,25 +241,28 @@ object GeminiVoice {
             val msg = if (ok) "Antwort gesendet: $body" else "Keine Nachricht zum Antworten."
             _statusText.value = msg; Speech.say(context, msg); return true
         }
-        Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        NAV_COMMAND_REGEX.find(t)?.let { m ->
             val dest = normalizeNavDestination(m.groupValues[1])
-            val prefPkg = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+            if (dest.isEmpty()) {
+                val msg = "Kein Navigationsziel erkannt."
+                _statusText.value = msg; Speech.say(context, msg); return true
+            }
+            val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
+            val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
             val geoUri = android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(dest))
-            val ok = runCatching {
-                val navIntent = Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply {
-                    if (prefPkg != null) setPackage(prefPkg)
-                }
-                context.startActivity(navIntent)
-                if (prefPkg != null) {
+            val ok = if (prefPkg != null) {
+                val opened = runCatching {
                     com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg)
-                    com.simoneluconi.betterauto.settings.LauncherSettings.get(context).setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
-                }
-                true
-            }.getOrElse {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    settings.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
                     true
                 }.getOrDefault(false)
+                val sent = runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage(prefPkg))
+                    true
+                }.getOrDefault(false)
+                opened || sent
+            } else {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, geoUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
             }
             val msg = if (ok) "Navigation nach $dest gestartet." else "Navigation fehlgeschlagen."
             _statusText.value = msg; Speech.say(context, msg); return true
@@ -352,9 +355,12 @@ object GeminiVoice {
     }.getOrNull()
 
 
+private val NAV_COMMAND_REGEX = Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
+private val NAV_FILLER_REGEX = Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE)
+
 private fun normalizeNavDestination(raw: String): String {
     val cleaned = raw
-        .replace(Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE), "")
+        .replace(NAV_FILLER_REGEX, "")
         .trim()
     return when (cleaned.lowercase().removePrefix("der ").removePrefix("die ").removePrefix("das ")) {
         "arbeit" -> "Arbeit"
