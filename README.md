@@ -52,3 +52,5 @@ Den aktuellen Stand gibt es als APK direkt unter den Releases:
 - **Wetter & Build:** Weawow (`com.weawow`) als Wetterquelle ergänzt und Debug-APK-Builds (`./gradlew assembleDebug --no-daemon`) auf `v0.4.11-wip` aktualisiert.
 - **Fokus-Entprellung (`AudioSinkChannel`):** Verzögert `NowPlaying.pause()` bei Medien-Fokusverlust um `250 ms` und bricht den Pause-Befehl ab, wenn der Fokus sofort zurückkehrt (`GAIN`) – vermeidet kurzes Stoppen/Stottern beim Wechseln.
 - **Flüssigere Sektionswechsel (`LauncherRoot` & `SettingsScreen`):** Verzichtet bei `AnimatedContent` auf `scaleIn` und bindet `rowFocus` mit `remember(categories)` sauber an die Kategorien.
+- **Verzögertes Öffnen im `MapsWidget`:** `PhoneAppDisplay.open(targetPkg)` startet im `MapsWidget` nach `180 ms` Verzögerung, damit Sektions- und UI-Wechsel zuerst durchlaufen.
+- **Niedrigere Worker-Priorität (`PhoneAppDisplay`):** Der `phone-apps`-Single-Thread-Executor läuft mit `Thread.NORM_PRIORITY - 1`, um UI- und Audiopfad bei Display-Aktionen weniger zu stören.
