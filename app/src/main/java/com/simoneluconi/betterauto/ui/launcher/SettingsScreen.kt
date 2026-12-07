@@ -129,7 +129,7 @@ private fun SettingsContent(settings: LauncherSettings, modifier: Modifier) {
     val categories = remember { SettingsCatalog.carCategories() }
     val selected by CarSettingsNav.category.collectAsStateWithLifecycle()
     val pageOpen by CarSettingsNav.pageOpen.collectAsStateWithLifecycle()
-    val rowFocus = remember { categories.associateWith { FocusRequester() } }
+    val rowFocus = remember(categories) { categories.associateWith { FocusRequester() } }
     val paneFocus = remember { FocusRequester() }
     // Focus moves wait a frame: the target may only now be composed
     var toPane by remember { mutableIntStateOf(0) }

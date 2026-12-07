@@ -490,7 +490,7 @@ private fun MainArea(section: Section, settings: LauncherSettings, modifier: Mod
         AnimatedContent(
             targetState = section,
             transitionSpec = {
-                (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(320), initialScale = 0.96f)) togetherWith
+                fadeIn(tween(140)) togetherWith
                     fadeOut(tween(140))
             },
             modifier = Modifier.weight(1f),
