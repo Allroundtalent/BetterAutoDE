@@ -4,7 +4,6 @@ package com.simoneluconi.betterauto.settings
 enum class RailItem(val section: Section) {
     HOME(Section.HOME),
     MUSIC(Section.MUSIC),
-    MAP(Section.MAP),
     PHONE(Section.PHONE),
     VEHICLE(Section.VEHICLE),
     NOTIFICATIONS(Section.NOTIFICATIONS),
@@ -22,7 +21,6 @@ object RailLayout {
     val Default = listOf(
         RailEntry(RailItem.HOME, RailSlot.BAR),
         RailEntry(RailItem.MUSIC, RailSlot.BAR),
-        RailEntry(RailItem.MAP, RailSlot.BAR),
         RailEntry(RailItem.PHONE, RailSlot.BAR),
         RailEntry(RailItem.VEHICLE, RailSlot.BAR),
         // The bell in the status bar already opens them

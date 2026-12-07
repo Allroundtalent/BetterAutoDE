@@ -71,7 +71,7 @@ fun NavAppPickerOverlay() {
                     com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(target)
                     ls.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
                 } else {
-                    ls.setSection(com.simoneluconi.betterauto.settings.Section.MAP)
+                    ls.setSection(com.simoneluconi.betterauto.settings.Section.HOME)
                 }
             }, Modifier)
         }

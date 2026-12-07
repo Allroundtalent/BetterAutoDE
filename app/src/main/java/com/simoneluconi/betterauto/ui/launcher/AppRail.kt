@@ -174,21 +174,13 @@ fun AppRail(
                         modifier = mod,
                         onLongClick = { BarEditor.open(button.item) },
                     ) {
-                        if (button.item.section == Section.MAP) {
-                            NavPickerOpen.show()
-                        } else {
-                            settings.setSection(button.item.section)
-                        }
+                        settings.setSection(button.item.section)
                     }
                     is RailButtonSpec.Group -> GroupButton(
                         button.items, selected = button.items.any { it.lit() }, modifier = mod,
                         onLongClick = { BarEditor.open(button.items.first()) },
                     ) {
-                        if (button.items.size == 1 && button.items.first().section == Section.MAP) {
-                            NavPickerOpen.show()
-                        } else {
-                            onOpenGroup(button.slot)
-                        }
+                        onOpenGroup(button.slot)
                     }
                 }
             }

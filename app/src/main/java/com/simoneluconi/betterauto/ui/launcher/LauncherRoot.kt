@@ -86,9 +86,6 @@ import com.simoneluconi.betterauto.ui.LocalFormatLocale
 import com.simoneluconi.betterauto.ui.theme.CarTheme
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
 import com.simoneluconi.betterauto.ui.widgets.MusicScreen
-import com.simoneluconi.betterauto.ui.map.NavOverlayShown
-import com.simoneluconi.betterauto.map.nav.Navigation
-import com.simoneluconi.betterauto.map.nav.Trip
 import com.simoneluconi.betterauto.ui.widgets.WidgetArea
 import com.simoneluconi.betterauto.ui.widgets.LocalProjected
 import com.simoneluconi.betterauto.ui.widgets.HomeEdit
@@ -179,38 +176,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
     // screen is up (focus is only given there: never for the preview on the phone, which may sit in the background);
     // the map comes forward when one starts, or when a place waits for the driver's choice
     val projected = focus != null
-    DisposableEffect(projected) {
-        if (projected) Navigation.screenShown(context)
-        onDispose { if (projected) Navigation.screenGone() }
-    }
     // The map brought forward takes the knob, unless the driver is on the bar
-    var focusMap by remember { mutableIntStateOf(0) }
-    LaunchedEffect(focusMap) {
-        if (focusMap == 0) return@LaunchedEffect
-        // Once the map is drawn
-        withFrameNanos { }
-        withFrameNanos { }
-        if (!railHasFocus) runCatching { contentFocus.requestFocus() }
-    }
-    LaunchedEffect(Unit) {
-        var had = false
-        val startOnHome = settings.startOnHome.value
-        Trip.places.collect { places ->
-            if (places.isNotEmpty() && !had && !settings.startOnHome.value) {
-                focusMap++
-            }
-            had = places.isNotEmpty()
-        }
-    }
-    LaunchedEffect(Unit) {
-        Trip.offer.filterNotNull().collect {
-        }
-    }
-    // A new trip's routes to choose from, also one that replaces the trip there was: shown on the map
-    LaunchedEffect(Unit) {
-        Navigation.preview.map { it != null }.distinctUntilChanged().filter { it }.collect {
-        }
-    }
     // After a group closes, the focus goes back to the bar once it shows the new section
     var refocusRail by remember { mutableIntStateOf(0) }
     LaunchedEffect(refocusRail) {
@@ -236,11 +202,6 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 // The arrival panel waits for the driver: the first knob move lands in it, not on the bar behind
                 ArrivalPanelShown.value && ArrivalPanelShown.first != null -> {
                     runCatching { ArrivalPanelShown.first?.requestFocus() }
-                    true
-                }
-                // So do the map's destinations panel and its stop-or-destination choice
-                NavOverlayShown.value && NavOverlayShown.first != null -> {
-                    runCatching { NavOverlayShown.first?.requestFocus() }
                     true
                 }
                 // And the panel held open over a phone app
@@ -297,18 +258,6 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                         if (down) ArrivalPanelShown.first?.let { runCatching { it.requestFocus() } }
                         return@onPreviewKeyEvent true
                     }
-                    // The map's overlays the same way: Back goes one level back in them (a place put down, the trip
-                    // page, the overlay), wherever the focus is; a knob move from outside lands in them
-                    if (NavOverlayShown.value && shownCall == null) {
-                        if (event.key == Key.Back || event.key == Key.Escape) {
-                            if (!down) NavOverlayShown.back?.invoke()
-                            return@onPreviewKeyEvent true
-                        }
-                        if (!NavOverlayShown.hasFocus && event.key in KnobKeys) {
-                            if (down) NavOverlayShown.first?.let { runCatching { it.requestFocus() } }
-                            return@onPreviewKeyEvent true
-                        }
-                    }
                     // The press held to open the panel over a phone app: its repeats and its release are not a press
                     // in the panel, wherever the focus is by then
                     if (PhoneAppPanelShown.holdingPress && event.key in PressKeys) {
@@ -350,7 +299,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                         Key.DirectionDown -> FocusDirection.Down
                         else -> null
                     }
-                    val panelOpen = ArrivalPanelShown.value || NavOverlayShown.value || GeminiVoice.isListening.value || BarEditor.open.value ||
+                    val panelOpen = NavOverlayShown.value || GeminiVoice.isListening.value || BarEditor.open.value ||
                         HomeEdit.active.value || PhoneAppPanelShown.value
                     // A touchpad's step is a Tab with a direction: the next control that way, across zones and into the
                     // bar. Where nothing lies that way (the bar keeps its focus, the screen's edge) the zone beside or the
@@ -549,7 +498,6 @@ private fun MainArea(section: Section, settings: LauncherSettings, modifier: Mod
             when (current) {
                 Section.HOME -> WidgetArea(settings, Modifier.fillMaxSize())
                 Section.MUSIC -> MusicScreen(settings, Modifier.fillMaxSize())
-                Section.MAP -> WidgetArea(settings, Modifier.fillMaxSize())
                 Section.PHONE -> PhoneScreen(settings, Modifier.fillMaxSize())
                 Section.VEHICLE -> VehicleScreen(Modifier.fillMaxSize())
                 Section.NOTIFICATIONS -> NotificationsWidget(settings, Modifier.fillMaxSize(), primary = true)

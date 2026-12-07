@@ -12,7 +12,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.simoneluconi.betterauto.map.nav.Trip
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -215,7 +214,6 @@ private fun PhoneHome(
             CarLabel(stringResource(R.string.home_subtitle), 16.sp, colors.text2, maxLines = 2)
         }
         ConnectionCard()
-        NavigationCard()
         SetupCard(steps, onOpenSetup)
         WirelessCard(onOpenWireless)
         SettingsCard(onOpenSettings)
@@ -450,42 +448,6 @@ private fun SetupPage(onBack: () -> Unit) {
 
 private val StepDoneGreen = Color(0xFF2E9E5B)
 
-/** The trip: where the car is going and how many stops, or a word on planning one; opens the trip page. */
-@Composable
-private fun NavigationCard() {
-    val colors = LocalCarColors.current
-    val context = LocalContext.current
-    LaunchedEffect(Unit) { Trip.init(context) }
-    val places by Trip.places.collectAsStateWithLifecycle()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.surface)
-            .clickable { context.startActivity(Intent(context, DestinationActivity::class.java)) }
-            .padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(44.dp).background(if (places.isEmpty()) colors.surface2 else colors.focus, CircleShape), contentAlignment = Alignment.Center) {
-            CarIcon(CarIcons.Map, if (places.isEmpty()) colors.text2 else Color.White, Modifier.size(22.dp))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            CarLabel(stringResource(R.string.nav_card_title), 18.sp, colors.text, weight = FontWeight.Bold)
-            val text = if (places.isEmpty()) {
-                stringResource(R.string.nav_card_none)
-            } else {
-                val stops = places.size - 1
-                listOfNotNull(
-                    stringResource(R.string.nav_card_trip, places.last().name),
-                    if (stops > 0) pluralStringResource(R.plurals.nav_card_stops, stops, stops) else null,
-                ).joinToString(" · ")
-            }
-            CarLabel(text, 15.sp, colors.text2, maxLines = 3)
-        }
-        CarIcon(CarIcons.Chevron, colors.text2, Modifier.size(22.dp))
-    }
-}
 
 /** Opens the car screen settings page. */
 @Composable

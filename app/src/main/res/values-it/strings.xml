@@ -153,7 +153,6 @@
     <string name="licences_software">Software</string>
     <string name="licences_data">Dati della mappa e servizi</string>
     <string name="licences_aasdk">Le definizioni del protocollo Android Auto</string>
-    <string name="licences_maplibre">Disegna la mappa (con le parti che include, elencate nella sua nota)</string>
     <string name="licences_protobuf">Legge e scrive i messaggi verso l\'auto</string>
     <string name="licences_androidx">Le schermate, le sessioni multimediali, i colori dalle copertine</string>
     <string name="licences_kotlin">Il linguaggio in cui è scritta l\'app, e il suo lavoro in background</string>

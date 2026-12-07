@@ -157,7 +157,6 @@
     <string name="licences_software">Software</string>
     <string name="licences_data">Map data and services</string>
     <string name="licences_aasdk">The Android Auto protocol definitions</string>
-    <string name="licences_maplibre">Draws the map (with the parts it bundles, listed in its notice)</string>
     <string name="licences_protobuf">Reads and writes the messages to the car</string>
     <string name="licences_androidx">The screens, the media sessions, the colours from the covers</string>
     <string name="licences_kotlin">The language the app is written in, and its background work</string>
@@ -874,7 +873,7 @@
     <!-- Apps: ours and the phone's, shown inside the launcher -->
     <string name="nav_apps">Apps</string>
     <string name="nav_app_title">Navigation app</string>
-    <string name="settings_nav_app_desc">Choose which installed app opens for navigation, or keep the built-in map.</string>
+    <string name="settings_nav_app_desc">Choose which installed app opens for navigation.</string>
     <string name="rail_slot_when_needed">When needed</string>
     <string name="apps_native">In BetterAuto</string>
     <string name="apps_phone">From the phone</string>

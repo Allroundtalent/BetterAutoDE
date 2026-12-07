@@ -36,7 +36,6 @@ private class OpenSourcePart(
 
 private val Software = listOf(
     OpenSourcePart("aasdk", R.string.licences_aasdk, "GPL-3.0", "https://github.com/opencardev/aasdk"),
-    OpenSourcePart("MapLibre Native", R.string.licences_maplibre, "BSD-2-Clause", "https://github.com/maplibre/maplibre-native", R.raw.licence_maplibre),
     OpenSourcePart("Protocol Buffers", R.string.licences_protobuf, "BSD-3-Clause", "https://github.com/protocolbuffers/protobuf", R.raw.licence_protobuf),
     OpenSourcePart("Jetpack Compose, AndroidX, Media3", R.string.licences_androidx, "Apache-2.0", "https://developer.android.com/jetpack/androidx", R.raw.licence_apache_2_0),
     OpenSourcePart("Kotlin, kotlinx.coroutines", R.string.licences_kotlin, "Apache-2.0", "https://kotlinlang.org", R.raw.licence_apache_2_0),

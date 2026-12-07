@@ -20,10 +20,6 @@ import com.simoneluconi.betterauto.car.VehicleData
 import com.simoneluconi.betterauto.car.VehicleField
 import com.simoneluconi.betterauto.car.VehicleSource
 import com.simoneluconi.betterauto.exlap.ExlapData
-import com.simoneluconi.betterauto.map.MapLocation
-import com.simoneluconi.betterauto.map.nav.Destination
-import com.simoneluconi.betterauto.map.nav.Navigation
-import com.simoneluconi.betterauto.map.nav.Trip
 import com.simoneluconi.betterauto.ui.vehicle.VehicleScreenState
 import com.simoneluconi.betterauto.notifications.CarNotifications
 import com.simoneluconi.betterauto.phone.CallPhase
@@ -411,41 +407,6 @@ class DebugInputReceiver : BroadcastReceiver() {
             CarState.touchscreen.value = intent.getBooleanExtra("touchscreen", true)
             EventLog.log("Debug: the car has ${if (CarState.touchscreen.value) "a" else "no"} touchscreen")
         }
-        intent.getStringExtra("mapDrive")?.let { spec ->
-            val p = spec.split(',').mapNotNull { it.trim().toDoubleOrNull() }
-            when {
-                spec == "off" -> FakeMapDrive.stop()
-                spec.startsWith("route") -> FakeMapDrive.alongRoute(p.getOrNull(0))
-                spec == "tunnel" -> FakeMapDrive.tunnel(true)
-                spec == "exit" -> FakeMapDrive.tunnel(false)
-                spec.startsWith("roads") && p.size >= 2 -> FakeMapDrive.onRoads(context, p[0], p[1], p.getOrNull(2))
-                p.size >= 3 -> FakeMapDrive.straight(p[0], p[1], p[2], p.getOrNull(3) ?: 0.0)
-            }
-        }
-        intent.getStringExtra("navigate")?.let { spec ->
-            Trip.init(context)
-            if (spec == "off") Navigation.end() else debugPlace(context, spec) { Trip.newDestination(it) }
-        }
-        intent.getStringExtra("navStop")?.let { spec ->
-            Trip.init(context)
-            debugPlace(context, spec) { place ->
-                val fix = MapLocation.fix.value
-                Trip.addStop(place, fix?.latitude, fix?.longitude)
-            }
-        }
-        intent.getStringExtra("navChoose")?.let { spec ->
-            Trip.init(context)
-            debugPlace(context, spec) { Trip.choose(it) }
-        }
-        intent.getStringExtra("replay")?.let { spec ->
-            val parts = spec.split(',').map { it.trim() }
-            if (parts[0] == "off") TripReplay.stop()
-            else TripReplay.play(context, parts[0], parts.getOrNull(1)?.toDoubleOrNull() ?: 1.0, parts.getOrNull(2)?.toDoubleOrNull() ?: 0.0)
-        }
-        if (intent.hasExtra("trips")) {
-            val trips = TripRecorder.trips(context)
-            EventLog.log("Debug: ${trips.size} recorded drive(s)${trips.joinToString("") { "\n  ${it.name} (${it.length() / 1024} KB)" }}")
-        }
         when (intent.getStringExtra("vehicle")) {
             "demo" -> VehicleData.simulate()
             "off" -> VehicleData.clear()
@@ -605,18 +566,6 @@ class DebugInputReceiver : BroadcastReceiver() {
         }
     }
 
-    /** "lat,lon" or an address (the phone's geocoder, off the main thread), as a place; [use] on the main thread. */
-    private fun debugPlace(context: Context, spec: String, use: (Destination) -> Unit) {
-        val p = spec.split(',').mapNotNull { it.trim().toDoubleOrNull() }
-        if (p.size == 2) return use(Destination("%.4f, %.4f".format(java.util.Locale.ROOT, p[0], p[1]), null, p[0], p[1]))
-        thread(name = "debug-geocode") {
-            @Suppress("DEPRECATION")
-            val found = runCatching { android.location.Geocoder(context).getFromLocationName(spec, 1)?.firstOrNull() }.getOrNull()
-            android.os.Handler(android.os.Looper.getMainLooper()).post {
-                if (found == null) EventLog.log("Debug: address not found") else use(Destination(spec, found.getAddressLine(0), found.latitude, found.longitude))
-            }
-        }
-    }
 
     private companion object {
         const val LONG_KEY_MS = 800

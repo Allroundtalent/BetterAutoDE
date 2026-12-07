@@ -38,13 +38,13 @@ enum class DriverSide {
 
 /** SMART_HOME shows the provider in [com.simoneluconi.betterauto.smarthome.SmartHome.screenProvider]. */
 /** [APPS]: the grid of every app (ours and the phone's); [PHONE_APP]: a phone app open inside the launcher. */
-enum class Section { HOME, MUSIC, MAP, PHONE, VEHICLE, NOTIFICATIONS, SETTINGS, SMART_HOME, APPS, PHONE_APP }
+enum class Section { HOME, MUSIC, PHONE, VEHICLE, NOTIFICATIONS, SETTINGS, SMART_HOME, APPS, PHONE_APP }
 
 /**
  * Kinds of home widget; what each one shows and when it is offered is in `ui/widgets/HomeWidgets`.
  * [takesParam]: only meaningful with a parameter (which smart-home group), never a blank default.
  */
-enum class WidgetType(val takesParam: Boolean = false) { MUSIC, MAP, NOTIFICATIONS, CLOCK, CALENDAR, FAVORITES, WEATHER, SMART_HOME(takesParam = true) }
+enum class WidgetType(val takesParam: Boolean = false) { MUSIC, NOTIFICATIONS, CLOCK, CALENDAR, FAVORITES, WEATHER, SMART_HOME(takesParam = true) }
 
 /** How contact names are written and sorted: "Mario Rossi" or "Rossi Mario". */
 enum class NameOrder { FIRST_LAST, LAST_FIRST }
@@ -52,37 +52,6 @@ enum class NameOrder { FIRST_LAST, LAST_FIRST }
 /** Whether notifications hide what they say: Auto follows who the car says is aboard. */
 enum class NotificationPrivacy { AUTO, OFF, ON }
 
-/** The map turns with the car (tilted, looking ahead) or keeps north at the top. */
-enum class MapOrientation { HEADING, NORTH }
-
-/** How close the map starts and comes back to (MapLibre zoom levels); the knob still zooms from there. */
-enum class MapZoom(val level: Double) { CLOSE(19.0), MEDIUM(17.0), FAR(16.0) }
-
-/** What the navigation says: every instruction, only the arrivals (stops, destination), or nothing. */
-enum class GuidanceVoice { FULL, ALERTS, MUTE }
-
-/**
- * How the driver wants the route: the fastest or the shortest, and the kinds of road to keep off where there is
- * another way (never "no route" because of them).
- */
-data class RoutePreferences(
-    val shortest: Boolean = false,
-    val avoidTolls: Boolean = false,
-    val avoidHighways: Boolean = false,
-    val avoidFerries: Boolean = false,
-    val avoidUnpaved: Boolean = false,
-    val avoidCashTolls: Boolean = false,
-    val avoidBorders: Boolean = false,
-) {
-    val isDefault: Boolean get() = this == RoutePreferences()
-
-    /** For the log: "shortest, no tolls, no ferries" (empty when nothing is asked). */
-    fun describe(): String = listOfNotNull(
-        "shortest".takeIf { shortest }, "no tolls".takeIf { avoidTolls }, "no motorways".takeIf { avoidHighways },
-        "no ferries".takeIf { avoidFerries }, "no unpaved".takeIf { avoidUnpaved },
-        "no cash-only tolls".takeIf { avoidCashTolls }, "no borders".takeIf { avoidBorders },
-    ).joinToString(", ")
-}
 
 /** How big the car screen is drawn: [scale] times the density the car states (Auto: as it states). */
 enum class UiSize(val scale: Double) { SMALLER(0.9), AUTO(1.0), LARGER(1.1), LARGEST(1.2) }
@@ -167,75 +136,6 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     private val _dateStyle = MutableStateFlow(enumOf(KEY_DATE, DateStyle.SHORT))
     val dateStyle: StateFlow<DateStyle> = _dateStyle
-
-    private val _mapOrientation = MutableStateFlow(enumOf(KEY_MAP_ORIENTATION, MapOrientation.HEADING))
-    val mapOrientation: StateFlow<MapOrientation> = _mapOrientation
-
-    private val _mapZoom = MutableStateFlow(enumOf(KEY_MAP_ZOOM, MapZoom.MEDIUM))
-    val mapZoom: StateFlow<MapZoom> = _mapZoom
-
-    /** The map zooms out as the car goes faster. */
-    private val _mapAutoZoom = boolFlow(KEY_MAP_AUTO_ZOOM, true)
-    val mapAutoZoom: StateFlow<Boolean> = _mapAutoZoom
-
-    /** The speed limit of the road, on the map. */
-    private val _showSpeedLimit = boolFlow(KEY_SHOW_SPEED_LIMIT, true)
-    val showSpeedLimit: StateFlow<Boolean> = _showSpeedLimit
-
-    /** The navigation's voice, kept as the driver last left it (on the map or here). */
-    private val _guidanceVoice = MutableStateFlow(enumOf(KEY_GUIDANCE_VOICE, GuidanceVoice.FULL))
-    val guidanceVoice: StateFlow<GuidanceVoice> = _guidanceVoice
-
-    // The route's preferences, one setting each
-    private val _routeShortest = boolFlow(KEY_ROUTE_SHORTEST, false)
-    val routeShortest: StateFlow<Boolean> = _routeShortest
-    private val _avoidTolls = boolFlow(KEY_AVOID_TOLLS, false)
-    val avoidTolls: StateFlow<Boolean> = _avoidTolls
-    private val _avoidHighways = boolFlow(KEY_AVOID_HIGHWAYS, false)
-    val avoidHighways: StateFlow<Boolean> = _avoidHighways
-    private val _avoidFerries = boolFlow(KEY_AVOID_FERRIES, false)
-    val avoidFerries: StateFlow<Boolean> = _avoidFerries
-    private val _avoidUnpaved = boolFlow(KEY_AVOID_UNPAVED, false)
-    val avoidUnpaved: StateFlow<Boolean> = _avoidUnpaved
-    private val _avoidCashTolls = boolFlow(KEY_AVOID_CASH_TOLLS, false)
-    val avoidCashTolls: StateFlow<Boolean> = _avoidCashTolls
-    private val _avoidBorders = boolFlow(KEY_AVOID_BORDERS, false)
-    val avoidBorders: StateFlow<Boolean> = _avoidBorders
-
-    /** The route's preferences as they are now. */
-    fun routePreferences() = RoutePreferences(
-        _routeShortest.value, _avoidTolls.value, _avoidHighways.value, _avoidFerries.value,
-        _avoidUnpaved.value, _avoidCashTolls.value, _avoidBorders.value,
-    )
-
-    /** The route's preferences, again at every change. */
-    val routePreferencesFlow: Flow<RoutePreferences> =
-        combine(listOf(_routeShortest, _avoidTolls, _avoidHighways, _avoidFerries, _avoidUnpaved, _avoidCashTolls, _avoidBorders)) {
-            routePreferences()
-        }.distinctUntilChanged()
-
-    fun setRouteShortest(value: Boolean) = saveBool(KEY_ROUTE_SHORTEST, value, _routeShortest)
-
-    fun setAvoidTolls(value: Boolean) = saveBool(KEY_AVOID_TOLLS, value, _avoidTolls)
-
-    fun setAvoidHighways(value: Boolean) = saveBool(KEY_AVOID_HIGHWAYS, value, _avoidHighways)
-
-    fun setAvoidFerries(value: Boolean) = saveBool(KEY_AVOID_FERRIES, value, _avoidFerries)
-
-    fun setAvoidUnpaved(value: Boolean) = saveBool(KEY_AVOID_UNPAVED, value, _avoidUnpaved)
-
-    fun setAvoidCashTolls(value: Boolean) = saveBool(KEY_AVOID_CASH_TOLLS, value, _avoidCashTolls)
-
-    fun setAvoidBorders(value: Boolean) = saveBool(KEY_AVOID_BORDERS, value, _avoidBorders)
-
-    private val _routeServer = MutableStateFlow(prefs.getString(KEY_ROUTE_SERVER, null))
-    /** The driver's own Valhalla server (a base URL); null for the public demonstration one. */
-    val routeServer: StateFlow<String?> = _routeServer
-
-    fun setRouteServer(value: String?) {
-        _routeServer.value = value
-        prefs.edit { if (value == null) remove(KEY_ROUTE_SERVER) else putString(KEY_ROUTE_SERVER, value) }
-    }
 
     private val _preferredNavPackage = MutableStateFlow(prefs.getString(KEY_PREFERRED_NAV_PACKAGE, null))
     val preferredNavPackage: StateFlow<String?> = _preferredNavPackage
@@ -552,16 +452,6 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
 
     fun setDateStyle(value: DateStyle) = saveEnum(KEY_DATE, value, _dateStyle)
 
-    fun setMapOrientation(value: MapOrientation) = saveEnum(KEY_MAP_ORIENTATION, value, _mapOrientation)
-
-    fun setMapZoom(value: MapZoom) = saveEnum(KEY_MAP_ZOOM, value, _mapZoom)
-
-    fun setMapAutoZoom(value: Boolean) = saveBool(KEY_MAP_AUTO_ZOOM, value, _mapAutoZoom)
-
-    fun setShowSpeedLimit(value: Boolean) = saveBool(KEY_SHOW_SPEED_LIMIT, value, _showSpeedLimit)
-
-    fun setGuidanceVoice(value: GuidanceVoice) = saveEnum(KEY_GUIDANCE_VOICE, value, _guidanceVoice)
-
     fun setShowEngineLight(value: Boolean) = saveBool(KEY_SHOW_ENGINE, value, _showEngineLight)
 
     fun setShowBell(value: Boolean) = saveBool(KEY_SHOW_BELL, value, _showBell)
@@ -712,20 +602,7 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_RAIL = "rail_layout"
         private const val KEY_CLOCK = "clock_style"
         private const val KEY_DATE = "date_style"
-        private const val KEY_MAP_ORIENTATION = "map_orientation"
-        private const val KEY_MAP_ZOOM = "map_zoom"
-        private const val KEY_MAP_AUTO_ZOOM = "map_auto_zoom"
-        private const val KEY_SHOW_SPEED_LIMIT = "show_speed_limit"
-        private const val KEY_GUIDANCE_VOICE = "guidance_voice"
-        private const val KEY_ROUTE_SERVER = "route_server"
         private const val KEY_PREFERRED_NAV_PACKAGE = "preferred_nav_package"
-        private const val KEY_ROUTE_SHORTEST = "route_shortest"
-        private const val KEY_AVOID_TOLLS = "avoid_tolls"
-        private const val KEY_AVOID_HIGHWAYS = "avoid_highways"
-        private const val KEY_AVOID_FERRIES = "avoid_ferries"
-        private const val KEY_AVOID_UNPAVED = "avoid_unpaved"
-        private const val KEY_AVOID_CASH_TOLLS = "avoid_cash_tolls"
-        private const val KEY_AVOID_BORDERS = "avoid_borders"
         private const val KEY_UNITS = "unit_system"
         private const val KEY_TEMPERATURE = "temperature_unit"
         private const val KEY_VOICE_LANGUAGE = "voice_language"

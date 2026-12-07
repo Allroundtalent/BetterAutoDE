@@ -11,7 +11,6 @@ import com.simoneluconi.betterauto.EventLog
 import com.simoneluconi.betterauto.car.CarState
 import com.simoneluconi.betterauto.car.DayNight
 import com.simoneluconi.betterauto.car.VehicleData
-import com.simoneluconi.betterauto.map.MapLocation
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.ThemeMode
 import kotlinx.coroutines.delay
@@ -36,10 +35,7 @@ internal fun rememberNight(context: Context, settings: LauncherSettings, mode: T
     }
     // Where the sun is reckoned: the places the car's GPS (or the phone's, while a map shows) goes through
     LaunchedEffect(Unit) {
-        merge(
-            VehicleData.snapshot.map { s -> s.position?.value?.let { it.latitude to it.longitude } },
-            MapLocation.fix.map { f -> f?.let { it.latitude to it.longitude } },
-        ).filterNotNull().distinctUntilChanged().collect { (lat, lon) -> DayNight.rememberPlace(context, lat, lon) }
+                VehicleData.snapshot.map { s -> s.position?.value?.let { it.latitude to it.longitude } }.filterNotNull().distinctUntilChanged().collect { (lat, lon) -> DayNight.rememberPlace(context, lat, lon) }
     }
     // Every minute, so the sun and the schedule move on
     val now by produceState(System.currentTimeMillis()) {

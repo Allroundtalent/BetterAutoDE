@@ -6,7 +6,7 @@ import org.junit.Test
 class RailLayoutTest {
     @Test
     fun roundTrip() {
-        val layout = RailLayout.place(RailLayout.Default, RailItem.MAP, RailSlot.GROUP_1)
+        val layout = RailLayout.place(RailLayout.Default RailSlot.GROUP_1)
         assertEquals(layout, RailLayout.decode(RailLayout.encode(layout)))
     }
 
@@ -21,7 +21,7 @@ class RailLayoutTest {
         // A layout saved before the vehicle and notifications items existed
         val old = RailLayout.decode("PHONE:BAR,HOME:BAR,MUSIC:HIDDEN,MAP:GROUP_2")
         assertEquals(
-            listOf(RailItem.PHONE, RailItem.HOME, RailItem.MUSIC, RailItem.MAP, RailItem.VEHICLE, RailItem.NOTIFICATIONS, RailItem.APPS),
+            listOf(RailItem.PHONE, RailItem.HOME, RailItem.MUSIC RailItem.VEHICLE, RailItem.NOTIFICATIONS, RailItem.APPS),
             old.map { it.item },
         )
         assertEquals(RailSlot.HIDDEN, old.first { it.item == RailItem.MUSIC }.slot)

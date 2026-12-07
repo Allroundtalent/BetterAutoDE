@@ -161,7 +161,6 @@
         <!-- "Send to car": places, map links, addresses and contacts shared from any app, and the destination search.
              Translucent: a share that finds its place just shows a toast over the app it came from. -->
         <activity
-            android:name=".DestinationActivity"
             android:exported="true"
             android:label="@string/nav_send_to_car"
             android:excludeFromRecents="true"

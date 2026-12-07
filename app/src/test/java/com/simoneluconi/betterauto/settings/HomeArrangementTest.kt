@@ -14,7 +14,6 @@ class HomeArrangementTest {
     private val clock = WidgetChoice(WidgetType.CLOCK)
     private val weather = WidgetChoice(WidgetType.WEATHER)
     private val calendar = WidgetChoice(WidgetType.CALENDAR)
-    private val map = WidgetChoice(WidgetType.MAP)
 
     /** Lines of places, each place its widgets; even sizes. */
     private fun home(rows: Boolean, vararg lines: List<List<WidgetChoice>>) =

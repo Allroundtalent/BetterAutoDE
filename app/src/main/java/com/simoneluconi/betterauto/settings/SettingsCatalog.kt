@@ -31,7 +31,6 @@ enum class SettingsCategory(@param:StringRes val title: Int, val summaryKeys: Li
     MUSIC(R.string.settings_cat_music, listOf("auto_play")),
     NOTIFICATIONS(R.string.settings_cat_notifications, listOf("quiet_mode", "notification_privacy")),
     VOICE(R.string.settings_cat_voice, listOf("voice_enabled", "voice_microphone")),
-    MAP(R.string.settings_cat_map, listOf("map_orientation")),
     VEHICLE(R.string.settings_cat_vehicle, listOf("units", "temperature_unit")),
     SMART_HOME(R.string.settings_cat_smart_home, emptyList()),
     APPS(R.string.settings_cat_apps, listOf("phone_apps", "phone_apps_moving")),
@@ -442,62 +441,6 @@ object SettingsCatalog {
         ChoiceSetting("voice_replies", voice, R.string.settings_voice_replies, R.string.settings_voice_replies_desc, onOff, { it.voiceReplies }, LauncherSettings::setVoiceReplies),
         ChoiceSetting("mic_button", voice, R.string.settings_mic_button, R.string.settings_mic_button_desc, shownHidden, { it.showMicButton }, LauncherSettings::setShowMicButton),
 
-        // Map
-        ChoiceSetting(
-            "map_orientation", SettingsCategory.MAP, R.string.settings_map_orientation, R.string.settings_map_orientation_desc,
-            listOf(
-                SettingOption(MapOrientation.HEADING, R.string.option_map_heading),
-                SettingOption(MapOrientation.NORTH, R.string.option_map_north),
-            ),
-            { it.mapOrientation }, LauncherSettings::setMapOrientation,
-        ),
-        ChoiceSetting(
-            "map_zoom", SettingsCategory.MAP, R.string.settings_map_zoom, R.string.settings_map_zoom_desc,
-            listOf(
-                SettingOption(MapZoom.CLOSE, R.string.option_map_close),
-                SettingOption(MapZoom.MEDIUM, R.string.option_map_medium),
-                SettingOption(MapZoom.FAR, R.string.option_map_far),
-            ),
-            { it.mapZoom }, LauncherSettings::setMapZoom,
-        ),
-        ChoiceSetting(
-            "map_auto_zoom", SettingsCategory.MAP, R.string.settings_map_auto_zoom, R.string.settings_map_auto_zoom_desc, onOff,
-            { it.mapAutoZoom }, LauncherSettings::setMapAutoZoom,
-        ),
-        ChoiceSetting(
-            "speed_limit", SettingsCategory.MAP, R.string.settings_speed_limit, R.string.settings_speed_limit_desc, shownHidden,
-            { it.showSpeedLimit }, LauncherSettings::setShowSpeedLimit,
-        ),
-        ChoiceSetting(
-            "guidance_voice", SettingsCategory.MAP, R.string.settings_guidance_voice, R.string.settings_guidance_voice_desc,
-            listOf(
-                SettingOption(GuidanceVoice.FULL, R.string.option_guidance_full),
-                SettingOption(GuidanceVoice.ALERTS, R.string.option_guidance_alerts),
-                SettingOption(GuidanceVoice.MUTE, R.string.option_guidance_mute),
-            ),
-            { it.guidanceVoice }, LauncherSettings::setGuidanceVoice,
-        ),
-        // The route: a change during a trip routes it again
-        ChoiceSetting(
-            "route_kind", SettingsCategory.MAP, R.string.settings_route_kind, R.string.settings_route_kind_desc,
-            listOf(SettingOption(false, R.string.option_route_fastest), SettingOption(true, R.string.option_route_shortest)),
-            { it.routeShortest }, LauncherSettings::setRouteShortest,
-        ),
-        ChoiceSetting("avoid_tolls", SettingsCategory.MAP, R.string.settings_avoid_tolls, R.string.settings_avoid_tolls_desc, onOff, { it.avoidTolls }, LauncherSettings::setAvoidTolls),
-        ChoiceSetting("avoid_highways", SettingsCategory.MAP, R.string.settings_avoid_highways, R.string.settings_avoid_highways_desc, onOff, { it.avoidHighways }, LauncherSettings::setAvoidHighways),
-        ChoiceSetting("avoid_ferries", SettingsCategory.MAP, R.string.settings_avoid_ferries, R.string.settings_avoid_ferries_desc, onOff, { it.avoidFerries }, LauncherSettings::setAvoidFerries),
-        ChoiceSetting(
-            "avoid_unpaved", SettingsCategory.MAP, R.string.settings_avoid_unpaved, R.string.settings_avoid_unpaved_desc, onOff,
-            { it.avoidUnpaved }, LauncherSettings::setAvoidUnpaved, more = true,
-        ),
-        ChoiceSetting(
-            "avoid_cash_tolls", SettingsCategory.MAP, R.string.settings_avoid_cash_tolls, R.string.settings_avoid_cash_tolls_desc, onOff,
-            { it.avoidCashTolls }, LauncherSettings::setAvoidCashTolls, more = true,
-        ),
-        ChoiceSetting(
-            "avoid_borders", SettingsCategory.MAP, R.string.settings_avoid_borders, R.string.settings_avoid_borders_desc, onOff,
-            { it.avoidBorders }, LauncherSettings::setAvoidBorders, more = true,
-        ),
 
         // Vehicle and units
         ChoiceSetting(

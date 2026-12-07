@@ -157,7 +157,6 @@
     <string name="licences_software">Software</string>
     <string name="licences_data">Kartendaten und Dienste</string>
     <string name="licences_aasdk">Die Android-Auto-Protokolldefinitionen</string>
-    <string name="licences_maplibre">Zeichnet die Karte (mit den enthaltenen Komponenten, aufgeführt im Hinweis)</string>
     <string name="licences_protobuf">Liest und schreibt die Nachrichten ans Auto</string>
     <string name="licences_androidx">Die Bildschirme, Mediensitzungen und Farben aus den Covern</string>
     <string name="licences_kotlin">Die Sprache, in der die App geschrieben ist, und ihre Hintergrundarbeit</string>
@@ -876,8 +875,8 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
 
     <!-- Apps: ours and the phone's, shown inside the launcher -->
     <string name="nav_apps">Apps</string>
-    <string name="nav_app_title">Navi-App</string>
-    <string name="settings_nav_app_desc">Wähle, welche installierte App für die Navigation geöffnet wird, oder nutze die integrierte Karte.</string>
+    <string name="nav_app_title">Bevorzugte Navi-App</string>
+    <string name="settings_nav_app_desc">Wähle, welche installierte App für die Navigation geöffnet wird.</string>
     <string name="rail_slot_when_needed">Bei Bedarf</string>
     <string name="apps_native">In BetterAutoDE</string>
     <string name="apps_phone">Vom Smartphone</string>

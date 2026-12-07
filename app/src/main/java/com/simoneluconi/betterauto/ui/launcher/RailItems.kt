@@ -11,7 +11,6 @@ val RailItem.icon: ImageVector
     get() = when (this) {
         RailItem.HOME -> CarIcons.Home
         RailItem.MUSIC -> CarIcons.Music
-        RailItem.MAP -> CarIcons.Map
         RailItem.PHONE -> CarIcons.Phone
         RailItem.VEHICLE -> CarIcons.Car
         RailItem.NOTIFICATIONS -> CarIcons.Bell
@@ -23,7 +22,6 @@ val RailItem.label: Int
     get() = when (this) {
         RailItem.HOME -> R.string.nav_home
         RailItem.MUSIC -> R.string.nav_music
-        RailItem.MAP -> R.string.nav_map
         RailItem.PHONE -> R.string.nav_phone
         RailItem.VEHICLE -> R.string.nav_vehicle
         RailItem.NOTIFICATIONS -> R.string.nav_notifications

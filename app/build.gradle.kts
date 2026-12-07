@@ -65,7 +65,6 @@ android {
         buildConfigField("String", "GEMINI_ENC_KEY", "\"$geminiEncB64\"")
         buildConfigField("String", "GEMINI_ENC_IV", "\"$geminiIvB64\"")
         buildConfigField("String", "GEMINI_KEY_SECRET", "\"$geminiSecret\"")
-        // Phones only: MapLibre's x86 libraries, for emulators, made up a third of the APK
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
@@ -138,7 +137,6 @@ dependencies {
     // Smart home: Home Assistant's HTTP login and WebSocket API (Apache 2.0)
     implementation(libs.okhttp)
     // The map: vector tiles drawn on the phone with our own style (BSD-2-Clause)
-    implementation(libs.maplibre.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

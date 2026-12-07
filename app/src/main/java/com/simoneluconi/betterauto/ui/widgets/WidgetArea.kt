@@ -49,7 +49,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.car.CarState
-import com.simoneluconi.betterauto.map.nav.Navigation
 import com.simoneluconi.betterauto.settings.HomeArrangement
 import com.simoneluconi.betterauto.settings.HomeRoom
 import com.simoneluconi.betterauto.settings.LauncherSettings
@@ -231,24 +230,6 @@ private fun WidgetStack(slot: Int, pages: List<WidgetChoice>, settings: Launcher
     val pager = rememberPagerState(initialPage = StackMemory.page(slot, pages)) { pages.size }
     val scope = rememberCoroutineScope()
     LaunchedEffect(pager.settledPage) { pages.getOrNull(pager.settledPage)?.let { StackMemory.shown[slot] = it } }
-    val guiding by remember { Navigation.state.map { it != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(Navigation.state.value != null)
-    LaunchedEffect(guiding, pages) {
-        val map = pages.indexOfFirst { it.type == WidgetType.MAP }
-        if (map < 0) return@LaunchedEffect
-        // Only when the navigation starts or ends: swiped away during it, the place stays as the driver left it
-        if (StackMemory.guiding[slot] == guiding) return@LaunchedEffect
-        StackMemory.guiding[slot] = guiding
-        if (guiding) {
-            if (pager.currentPage != map) {
-                StackMemory.beforeNavigation[slot] = pages[pager.currentPage]
-                pager.animateScrollToPage(map)
-            }
-        } else {
-            StackMemory.beforeNavigation.remove(slot)?.let { before ->
-                pages.indexOf(before).takeIf { it >= 0 }?.let { pager.animateScrollToPage(it) }
-            }
-        }
-    }
     // The dots under the card, in a strip of their own: over it they would cover a widget's own corners
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The card and the dots are two zones: a nudge down from the card lands on the dots, one more goes on below
@@ -295,10 +276,5 @@ private fun PageDots(count: Int, current: Int, label: String, nextText: String, 
 /** The page each place shows, kept while the home is away; the one a navigation pushed aside. */
 private object StackMemory {
     val shown = HashMap<Int, WidgetChoice>()
-    val beforeNavigation = HashMap<Int, WidgetChoice>()
-
-    /** Whether a navigation was on when each place last looked: the map comes forward only on a change. */
-    val guiding = HashMap<Int, Boolean>()
-
     fun page(slot: Int, pages: List<WidgetChoice>): Int = pages.indexOf(shown[slot]).coerceAtLeast(0)
 }
