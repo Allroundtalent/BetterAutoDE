@@ -555,7 +555,11 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
     val colors = LocalCarColors.current
     val context = LocalContext.current
     val home by settings.home(shape).collectAsStateWithLifecycle()
-    val current = home.place(index)?.main
+    val place = home.place(index) ?: return
+    val pages = place.pages
+    val current = place.main
+    val elsewhereMains = home.mains.mapIndexedNotNull { i, c -> if (i != index) c else null }.toSet()
+    fun savePages(next: List<WidgetChoice>) { if (next.isNotEmpty()) homeSetting.change(settings, shape, "place ${index + 1} holds ${next.joinToString { it.type.name }}", SettingsSurface.CAR) { it.withPages(index, next) } }
     // What the place holds stays listed even when this phone can't offer it any more
     val choices = if (current == null || current in offered) offered else offered + current
     val focus = remember { FocusRequester() }
@@ -606,6 +610,8 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
                     val label = HomeWidgets.label(context, choice)
                     val elsewhere = home.mains.indexOf(choice).takeIf { it >= 0 && it != index }
                     val selected = choice == current
+                    val inStack = choice in pages
+                    val canToggleStack = choice !in elsewhereMains && (!inStack || pages.size > 1)
                     val rowShape = RoundedCornerShape(22.dp)
                     Row(
                         Modifier
@@ -627,6 +633,7 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
                                 CarLabel(stringResource(R.string.widget_in_place, it + 1), 17.sp, colors.text2)
                             }
                         }
+                        if (canToggleStack) { val icon = if (inStack) CarIcons.Minus else CarIcons.Plus; Box(Modifier.carClickable(CircleShape, label) { savePages(if (inStack) pages.filter { it != choice } else pages + choice) }.background(if (inStack) colors.focus.copy(alpha = 0.25f) else colors.surface, CircleShape).size(44.dp), contentAlignment = Alignment.Center) { CarIcon(icon, colors.text, Modifier.size(22.dp)) } }
                         if (selected) CarIcon(CarIcons.Check, colors.focus, Modifier.size(28.dp))
                     }
                 }
