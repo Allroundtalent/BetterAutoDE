@@ -33,24 +33,18 @@ Den aktuellen Stand gibt es als APK direkt unter den Releases:
 
 ## Aktuelle Änderungen & Extras (`wip-nav-cleanup` / `v0.4.11-wip`)
 
-- **Gemini-Fokus:** Allgemeine Fragen, Nachfragen, Unterhaltungen sowie Uhrzeit, Wetter und Kalender laufen über Gemini statt über starre lokale Sonderblöcke.
-- **Lokale Fahr- & Direktaktionen:** `still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` (inkl. `normalizeNavDestination` für Zielbereinigung und Normalisierung wie `Arbeit` und `Zuhause`) sowie `ruf ... an` bleiben lokal aktiv.
-- **Banner & Sprachnachrichten:**
+- **Menü-Reihenfolge (`SettingsCatalog.kt`):** `SettingsCategory.NAVIGATION` (bevorzugte Navi-App) steht im Einstellungsmenü als eigener Punkt direkt unter **Musik** (`SettingsCategory.MUSIC`).
+- **Gemini & lokale Fahraktionen:** Allgemeine Fragen, Nachfragen, Unterhaltungen sowie Uhrzeit, Wetter und Kalender laufen über Gemini, während zeitkritische Fahraktionen (`still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` inkl. `normalizeNavDestination` für Ziele wie `Arbeit` und `Zuhause` sowie `ruf ... an`) lokal bleiben.
+- **Benachrichtigungen & Sprachnachrichten:**
   - `zIndex` schützt den `NotificationBanner` vor Überdeckung.
   - Buttons für Vorlesen (`CarIcons.Play`) und Antworten (`CarIcons.Mic`) im Banner.
   - Erkennung und Ansage von Sprachnachrichten sowie Audio-/Dauer-Hinweisen (`VoiceDurationRegex` nach den Imports) auch ohne reinen Text.
-- **Medien-, Navi- & Widget-Optimierung:**
-  - Sofortiger Platzhalter-`Track` beim Öffnen einer Musik-App und Priorisierung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
-  - Direktes Anstoßen von `PhoneAppDisplay.open(targetPkg)` bei sichtbarem `MapsWidget` sowie sofortige Anzeige des Navi-App-Namens als Platzhalter bis zum ersten Karten-Frame.
-- **Wetter & Release-Workflow:** Weawow-Quelle (`com.weawow`) in `WeatherProviders.kt`, Debug-Build mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
-
-## Neuere Änderungen (`wip-nav-cleanup` / `v0.4.11-wip`)
-
-- **Gemini & lokale Fahraktionen:** Allgemeine Fragen, Uhrzeit, Wetter und Kalender laufen über Gemini, während zeitkritische Fahraktionen (`still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` inkl. Zielnormalisierung sowie `ruf ... an`) lokal bleiben.
-- **Benachrichtigungen & Sprachnachrichten:** Banner mit `zIndex` vor Überdeckung geschützt, Vorlesen- (`CarIcons.Play`) und Antwort-Buttons (`CarIcons.Mic`) ergänzt sowie Sprachnachrichten und Audio-/Dauer-Hinweise (`VoiceDurationRegex`) erkennbar.
-- **Musik, Navi-Widget & flüssigere Übergänge:** Sofortiger Platzhalter-`Track` beim Öffnen der Musik-App, Bevorzugung der zuletzt benutzten App (`recentApps.firstOrNull()`), direkter Start über `PhoneAppDisplay.open(targetPkg)` im `MapsWidget` mit Navi-Label-Platzhalter, Entprellen kurzer Medien-Fokusverluste (`250 ms` vor `NowPlaying.pause()`) sowie schlankere Sektionswechsel ohne `scaleIn`.
-- **Wetter & Build:** Weawow (`com.weawow`) als Wetterquelle ergänzt und Debug-APK-Builds (`./gradlew assembleDebug --no-daemon`) auf `v0.4.11-wip` aktualisiert.
-- **Fokus-Entprellung (`AudioSinkChannel`):** Verzögert `NowPlaying.pause()` bei Medien-Fokusverlust um `250 ms` und bricht den Pause-Befehl ab, wenn der Fokus sofort zurückkehrt (`GAIN`) – vermeidet kurzes Stoppen/Stottern beim Wechseln.
-- **Flüssigere Sektionswechsel (`LauncherRoot` & `SettingsScreen`):** Verzichtet bei `AnimatedContent` auf `scaleIn` und bindet `rowFocus` mit `remember(categories)` sauber an die Kategorien.
-- **Verzögertes Öffnen im `MapsWidget`:** `PhoneAppDisplay.open(targetPkg)` startet im `MapsWidget` nach `180 ms` Verzögerung, damit Sektions- und UI-Wechsel zuerst durchlaufen.
-- **Niedrigere Worker-Priorität (`PhoneAppDisplay`):** Der `phone-apps`-Single-Thread-Executor läuft mit `Thread.NORM_PRIORITY - 1`, um UI- und Audiopfad bei Display-Aktionen weniger zu stören.
+- **Medien, Navi-Widget & Audio-Stabilität:**
+  - Sofortiger Platzhalter-`Track` beim Öffnen einer Musik-App und Bevorzugung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
+  - **Fokus-Entprellung (`AudioSinkChannel`):** Verzögert `NowPlaying.pause()` bei Medien-Fokusverlust um `250 ms` und bricht ab, wenn der Fokus sofort zurückkehrt (`GAIN`).
+  - **Verzögertes Öffnen im `MapsWidget`:** Startet `PhoneAppDisplay.open(targetPkg)` nach `180 ms` Verzögerung mit Navi-App-Namen als Platzhalter bis zum ersten Karten-Frame.
+  - **Niedrigere Worker-Priorität (`PhoneAppDisplay`):** Der `phone-apps`-Single-Thread-Executor läuft mit `Thread.NORM_PRIORITY - 1`, um UI- und Audiopfad bei Display-Aktionen weniger zu stören.
+- **UI-Übergänge, Wetter & Build:**
+  - `AnimatedContent` in `LauncherRoot` und `SettingsScreen` verzichtet auf `scaleIn`; `rowFocus` ist mit `remember(categories)` an die Kategorien gebunden.
+  - Weawow (`com.weawow`) als Wetterquelle in `WeatherProviders.kt` ergänzt.
+  - Debug-APK-Builds mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
