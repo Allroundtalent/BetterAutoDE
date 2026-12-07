@@ -233,35 +233,6 @@ object GeminiVoice {
             return true
         }
 
-        if (t.matches(Regex("^(?:wie spät ist es|uhrzeit|wie viel uhr|zeit)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY)
-            val msg = "Es ist ${fmt.format(java.util.Date())} Uhr."
-            _statusText.value = msg
-            Speech.say(context, msg)
-            return true
-        }
-
-        if (t.matches(Regex("^(?:wie ist das wetter|wetter|wie wird das wetter|temperatur|wie warm ist es)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            _statusText.value = "Lade Wetter..."
-            apiJob?.cancel()
-            apiJob = scope.launch {
-                val msg = withContext(Dispatchers.IO) { fetchWeatherSummary(context) }
-                _statusText.value = msg
-                Speech.say(context, msg)
-            }
-            return true
-        }
-
-        if (t.matches(Regex("^(?:nächster termin|termine|kalender|was steht an|wann ist mein nächster termin)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            _statusText.value = "Prüfe Kalender..."
-            apiJob?.cancel()
-            apiJob = scope.launch {
-                val msg = withContext(Dispatchers.IO) { fetchNextEventSummary(context) }
-                _statusText.value = msg
-                Speech.say(context, msg)
-            }
-            return true
-        }
 
         Regex("^(?:antworte|antworten|schreib|schreibe)(?:\\s+(?:ihm|ihr|zurück))?[:\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val body = m.groupValues[1].trim()
@@ -271,7 +242,7 @@ object GeminiVoice {
             _statusText.value = msg; Speech.say(context, msg); return true
         }
         Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
-            val dest = m.groupValues[1].trim()
+            val dest = normalizeNavDestination(m.groupValues[1])
             val prefPkg = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
             val geoUri = android.net.Uri.parse("geo:0,0?q=" + android.net.Uri.encode(dest))
             val ok = runCatching {
@@ -380,4 +351,15 @@ object GeminiVoice {
         context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$nameQuery%"), null)?.use { if (it.moveToFirst()) it.getString(0)?.trim() else null }
     }.getOrNull()
 
+
+private fun normalizeNavDestination(raw: String): String {
+    val cleaned = raw
+        .replace(Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE), "")
+        .trim()
+    return when (cleaned.lowercase().removePrefix("der ").removePrefix("die ").removePrefix("das ")) {
+        "arbeit" -> "Arbeit"
+        "zuhause", "hause" -> "Zuhause"
+        else -> cleaned
+    }
+}
 }

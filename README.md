@@ -31,3 +31,12 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 Den aktuellen Stand gibt es als APK direkt unter den Releases:
 `BetterAutoDE-v0.4.9.apk`
 
+## Aktuelle Änderungen & Extras (`wip-nav-cleanup` / `v0.4.11-wip`)
+
+- **Gemini-Fokus:** Allgemeine Fragen, Nachfragen, Unterhaltungen sowie Uhrzeit, Wetter und Kalender laufen über Gemini statt über starre lokale Sonderblöcke.
+- **Lokale Fahr- & Direktaktionen:** `still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` (mit Zielbereinigung und Normalisierung für u. a. `Arbeit` und `Zuhause` über `normalizeNavDestination`) sowie `ruf ... an` bleiben lokal aktiv.
+- **Banner & Sprachnachrichten:**
+  - `zIndex` schützt den `NotificationBanner` vor Überdeckung.
+  - Buttons für Vorlesen (`CarIcons.Play`) und Antworten (`CarIcons.Mic`) im Banner.
+  - Erkennung und Ansage von Sprachnachrichten und Audio-/Dauer-Hinweisen (inkl. vorkompilierter Dauer-Prüfung `VoiceDurationRegex`) auch ohne reinen Text.
+- **Wetter & Release-Workflow:** Weawow-Quelle (`com.weawow`) in `WeatherProviders.kt`, Debug-Build mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.

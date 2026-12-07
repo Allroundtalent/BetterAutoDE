@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import android.view.InputDevice
@@ -459,7 +460,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 // At the very top, over the status bar, where it hides the least
                 NotificationBanner(
                     settings,
-                    Modifier.align(Alignment.TopCenter).then(if (left && !fullApp) Modifier.padding(start = RAIL_WIDTH) else Modifier)
+                    Modifier.align(Alignment.TopCenter).zIndex(25f).then(if (left && !fullApp) Modifier.padding(start = RAIL_WIDTH) else Modifier)
                         .padding(top = 10.dp, start = 24.dp, end = 24.dp),
                 )
             }
