@@ -33,7 +33,7 @@ object PhoneAppDisplay {
 
     private val worker = Executors.newSingleThreadExecutor {
         Thread(it, "phone-apps").apply {
-            priority = (Thread.NORM_PRIORITY - 1).coerceAtLeast(Thread.MIN_PRIORITY)
+            priority = Thread.NORM_PRIORITY
         }
     }
 
