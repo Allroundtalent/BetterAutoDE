@@ -51,8 +51,10 @@ object GeminiVoice {
         if (_isListening.value) stopListening() else startListening(context)
     }
 
-    fun startListening(context: Context) {
-        val appCtx = context.applicationContext
+    fun startListening(context: Context) = startListeningInternal(context.applicationContext)
+
+    private fun startListeningInternal(appCtx: Context) {
+        var retryDone = false
         Speech.stop()
         followUpJob?.cancel()
         apiJob?.cancel()
@@ -86,8 +88,26 @@ object GeminiVoice {
                 }
             }
             override fun onError(error: Int) {
+                if (error == 11 && !retryDone) {
+                    retryDone = true
+                    _statusText.value = "Verbinde Spracherkennung neu..."
+                    recognizer?.destroy()
+                    recognizer = null
+                    scope.launch {
+                        delay(250)
+                        if (_isListening.value) startListeningInternal(appCtx)
+                    }
+                    return
+                }
                 _isListening.value = false
-                _statusText.value = "Spracherkennung Fehler ($error)"
+                recognizer?.destroy()
+                recognizer = null
+                _statusText.value = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH,
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nichts verstanden."
+                    11 -> "Spracherkennung kurzzeitig getrennt (11)."
+                    else -> "Spracherkennung Fehler ($error)"
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
