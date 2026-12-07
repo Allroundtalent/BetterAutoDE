@@ -43,3 +43,10 @@ Den aktuellen Stand gibt es als APK direkt unter den Releases:
   - Sofortiger Platzhalter-`Track` beim Öffnen einer Musik-App und Priorisierung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
   - Direktes Anstoßen von `PhoneAppDisplay.open(targetPkg)` bei sichtbarem `MapsWidget` sowie sofortige Anzeige des Navi-App-Namens als Platzhalter bis zum ersten Karten-Frame.
 - **Wetter & Release-Workflow:** Weawow-Quelle (`com.weawow`) in `WeatherProviders.kt`, Debug-Build mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
+
+## Neuere Änderungen (`wip-nav-cleanup` / `v0.4.11-wip`)
+
+- **Gemini & lokale Fahraktionen:** Allgemeine Fragen, Uhrzeit, Wetter und Kalender laufen über Gemini, während zeitkritische Fahraktionen (`still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` inkl. Zielnormalisierung sowie `ruf ... an`) lokal bleiben.
+- **Benachrichtigungen & Sprachnachrichten:** Banner mit `zIndex` vor Überdeckung geschützt, Vorlesen- (`CarIcons.Play`) und Antwort-Buttons (`CarIcons.Mic`) ergänzt sowie Sprachnachrichten und Audio-/Dauer-Hinweise (`VoiceDurationRegex`) erkennbar.
+- **Musik, Navi-Widget & flüssigere Übergänge:** Sofortiger Platzhalter-`Track` beim Öffnen der Musik-App, Bevorzugung der zuletzt benutzten App (`recentApps.firstOrNull()`), direkter Start über `PhoneAppDisplay.open(targetPkg)` im `MapsWidget` mit Navi-Label-Platzhalter, Entprellen kurzer Medien-Fokusverluste (`250 ms` vor `NowPlaying.pause()`) sowie schlankere Sektionswechsel ohne `scaleIn`.
+- **Wetter & Build:** Weawow (`com.weawow`) als Wetterquelle ergänzt und Debug-APK-Builds (`./gradlew assembleDebug --no-daemon`) auf `v0.4.11-wip` aktualisiert.
