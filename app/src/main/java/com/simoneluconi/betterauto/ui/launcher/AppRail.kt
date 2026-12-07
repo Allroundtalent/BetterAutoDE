@@ -69,6 +69,7 @@ import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.ui.CarIcon
 import com.simoneluconi.betterauto.ui.CarIcons
 import com.simoneluconi.betterauto.ui.carClickable
+import com.simoneluconi.betterauto.ui.map.resolveNavTargetPackage
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
 
 /** A button of the bar: one section, or a group of them. */
@@ -174,7 +175,7 @@ fun AppRail(
                         modifier = mod,
                         onLongClick = { BarEditor.open(button.item) },
                     ) {
-                        settings.setSection(button.item.section)
+                        if (button.item == RailItem.HOME) { val nav = resolveNavTargetPackage(context, settings.preferredNavPackage.value); if (nav != null) { PhoneAppDisplay.open(nav); settings.setSection(Section.PHONE_APP) } else settings.setSection(button.item.section) } else settings.setSection(button.item.section)
                     }
                     is RailButtonSpec.Group -> GroupButton(
                         button.items, selected = button.items.any { it.lit() }, modifier = mod,

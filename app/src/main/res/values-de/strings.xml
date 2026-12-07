@@ -690,18 +690,15 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="settings_cat_voice">Sprache</string>
     <string name="settings_cat_vehicle">Fahrzeug und Einheiten</string>
     <string name="settings_cat_map">Karte</string>
-    <string name="settings_map_orientation">Kartenausrichtung</string>
-    <string name="settings_map_orientation_desc">Fahrtrichtung: Die Karte dreht sich mit dem Fahrzeug und blickt voraus. Norden oben: Norden bleibt immer oben.</string>
-    <string name="option_map_heading">Fahrtrichtung</string>
+
+<string name="option_map_heading">Fahrtrichtung</string>
     <string name="option_map_north">Norden oben</string>
-    <string name="settings_map_zoom">Standard-Zoom</string>
-    <string name="settings_map_zoom_desc">Wie nah die Karte beim Öffnen und beim Zurückkehren zum Fahrzeug ist. Der Drehregler zoomt weiterhin hinein und heraus.</string>
-    <string name="option_map_close">Nah</string>
+
+<string name="option_map_close">Nah</string>
     <string name="option_map_medium">Mittel</string>
     <string name="option_map_far">Fern</string>
-    <string name="settings_map_auto_zoom">Zoom nach Geschwindigkeit</string>
-    <string name="settings_map_auto_zoom_desc">Die Karte zeigt bei höherem Tempo mehr Strecke voraus und rückt innerorts wieder näher heran. Drehen am Regler übernimmt, bis die Karte zum Fahrzeug zurückkehrt.</string>
-    <string name="settings_speed_limit">Tempolimit</string>
+
+<string name="settings_speed_limit">Tempolimit</string>
     <string name="settings_speed_limit_desc">Das Tempolimit der aktuellen Straße aus OpenStreetMap: wird nur angezeigt, wenn es in den Kartendaten steht, niemals geraten.</string>
     <string name="settings_guidance_voice">Sprachführung</string>
     <string name="settings_guidance_voice_desc">Was die Navigation ansagt. Voll: jede Anweisung. Nur Hinweise: nur Ankünfte an Zwischenzielen und am Ziel. Stumm: nichts. Auch über die Lautsprechertaste auf der Karte änderbar.</string>

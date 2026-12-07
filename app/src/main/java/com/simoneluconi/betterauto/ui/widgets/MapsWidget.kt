@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simoneluconi.betterauto.R
 import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 import com.simoneluconi.betterauto.settings.LauncherSettings
+import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.ui.CarLabel
 import com.simoneluconi.betterauto.ui.apps.PictureListener
 import com.simoneluconi.betterauto.ui.apps.forwardTouch
@@ -45,6 +46,7 @@ fun MapsWidget(modifier: Modifier = Modifier) {
     val settings = remember(context) { LauncherSettings.get(context) }
     val preferredPkg by settings.preferredNavPackage.collectAsStateWithLifecycle()
     val size by settings.phoneAppSize.collectAsStateWithLifecycle()
+    val section by settings.section.collectAsStateWithLifecycle()
     val targetPkg = remember(context, preferredPkg) {
         resolveNavTargetPackage(context, preferredPkg)
     }
@@ -57,6 +59,7 @@ fun MapsWidget(modifier: Modifier = Modifier) {
     LaunchedEffect(targetPkg) {
         if (targetPkg != null) PhoneAppDisplay.open(targetPkg)
     }
+    LaunchedEffect(section) { if (section == Section.PHONE_APP) pictureListener.pause() else pictureListener.resume() }
     LaunchedEffect(scale, launcherDensity) {
         pictureListener.rescale(scale, launcherDensity)
     }
@@ -68,7 +71,7 @@ fun MapsWidget(modifier: Modifier = Modifier) {
                 else -> Unit
             }
         }
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) pictureListener.pause()
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) || section == Section.PHONE_APP) pictureListener.pause() else pictureListener.resume()
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }

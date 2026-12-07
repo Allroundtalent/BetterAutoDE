@@ -687,18 +687,15 @@
     <string name="settings_cat_voice">Voce</string>
     <string name="settings_cat_vehicle">Veicolo e unità</string>
     <string name="settings_cat_map">Mappa</string>
-    <string name="settings_map_orientation">Orientamento della mappa</string>
-    <string name="settings_map_orientation_desc">Direzione di marcia: la mappa gira con l\'auto e guarda avanti. Nord in alto: il nord resta sempre in alto.</string>
-    <string name="option_map_heading">Direzione di marcia</string>
+
+<string name="option_map_heading">Direzione di marcia</string>
     <string name="option_map_north">Nord in alto</string>
-    <string name="settings_map_zoom">Zoom predefinito</string>
-    <string name="settings_map_zoom_desc">Quanto è vicina la mappa quando si apre e quando torna sull\'auto. Con la manopola puoi sempre avvicinarti o allontanarti.</string>
-    <string name="option_map_close">Vicino</string>
+
+<string name="option_map_close">Vicino</string>
     <string name="option_map_medium">Medio</string>
     <string name="option_map_far">Lontano</string>
-    <string name="settings_map_auto_zoom">Zoom secondo la velocità</string>
-    <string name="settings_map_auto_zoom_desc">Più l\'auto va veloce, più strada davanti mostra la mappa; in città torna vicina. Girando la manopola comandi tu, finché la mappa non torna sull\'auto.</string>
-    <string name="settings_speed_limit">Limite di velocità</string>
+
+<string name="settings_speed_limit">Limite di velocità</string>
     <string name="settings_speed_limit_desc">Il limite della strada su cui sei, dai dati di OpenStreetMap: compare solo dove i dati lo indicano, mai indovinato.</string>
     <string name="settings_guidance_voice">Indicazioni vocali</string>
     <string name="settings_guidance_voice_desc">Cosa dice la navigazione. Complete: ogni indicazione. Solo avvisi: solo l\'arrivo alle tappe e alla destinazione. Muto: niente. Si cambia anche con il pulsante dell\'altoparlante sulla mappa.</string>

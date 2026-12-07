@@ -2,6 +2,8 @@ package com.simoneluconi.betterauto.ui.map
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -29,7 +31,7 @@ object NavPickerOpen {
     private val _open = MutableStateFlow(false)
     val open: StateFlow<Boolean> = _open
     fun show() {
-        appContext?.let { Toast.makeText(it, "NavPickerOpen.show()", Toast.LENGTH_SHORT).show() }
+        appContext?.let {  }
         _open.value = true
     }
     fun hide() { _open.value = false }
@@ -39,7 +41,7 @@ object NavPickerOpen {
 fun navAppSummary(): String {
     val c = LocalContext.current
     val pkg by LauncherSettings.get(c).preferredNavPackage.collectAsStateWithLifecycle()
-    return pkg?.let { appLabel(c, it) ?: it } ?: "Standard (eingebaut)"
+    return pkg?.let { appLabel(c, it) ?: it } ?: "Standard (automatisch)"
 }
 
 @Composable
@@ -61,18 +63,11 @@ fun NavAppPickerOverlay() {
 
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)).carClickable(RectangleShape, "Schließen") { NavPickerOpen.hide() }, contentAlignment = Alignment.Center) {
         Column(Modifier.fillMaxWidth(0.75f).background(col.surface, RoundedCornerShape(16.dp)).carClickable(RoundedCornerShape(16.dp), "Dialog") {}.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CarLabel("Navi-App wählen", 20.sp, col.text, weight = FontWeight.Bold)
+            CarLabel("Bevorzugte Navigation", 20.sp, col.text, weight = FontWeight.Bold)
             NavList(c, sel, { pkg ->
                 s.setPreferredNavPackage(pkg)
                 NavPickerOpen.hide()
-                val ls = com.simoneluconi.betterauto.settings.LauncherSettings.get(c)
-                val target = pkg?.trim()?.takeIf { it.isNotEmpty() }
-                if (target != null) {
-                    com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(target)
-                    ls.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
-                } else {
-                    ls.setSection(com.simoneluconi.betterauto.settings.Section.HOME)
-                }
+                
             }, Modifier)
         }
     }
@@ -82,7 +77,7 @@ fun NavAppPickerOverlay() {
 private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modifier) {
     val apps = remember(c, sel) { listLaunchableApps(c).filter { (pkg, lbl) -> isLikelyNavApp(pkg, lbl) || pkg == sel } }
     Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        apps.forEach { (p, l) -> NavRow(l, p, sel == p) { onPick(p) } }
+        apps.forEach { (p, l) -> NavRow(l, p, sel == p) { onPick(if (sel == p) null else p) } }
     }
 }
 
@@ -91,11 +86,12 @@ private fun NavRow(title: String, sub: String, active: Boolean, onClick: () -> U
     val col = LocalCarColors.current
     val sh = RoundedCornerShape(12.dp)
     Row(Modifier.fillMaxWidth().background(if (active) col.focus.copy(alpha = 0.2f) else col.surface, sh).carClickable(sh, title, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(14.dp).background(if (active) col.focus else col.line, CircleShape))
+        Box(Modifier.size(18.dp).background(if (active) col.focus else Color.Transparent, CircleShape).border(2.dp,if (active) col.focus else col.line,CircleShape))
         Column {
             CarLabel(title, 16.sp, col.text, weight = FontWeight.SemiBold)
             CarLabel(sub, 12.sp, col.text2)
         }
+        if (active) CarLabel("Standard", 13.sp, col.focus, weight = FontWeight.Bold)
     }
 }
 
