@@ -45,7 +45,14 @@ object GeminiVoice {
     var maxFollowUps: Int = 3
     fun clearHistory() { history.clear(); followUpCount = 0 }
     var wakeWordEnabled: Boolean = false
-    val wakeWords = listOf("hey gemini","ok gemini","hey auto")
+    val wakeWords = listOf(
+        "hey jarvis", "ok jarvis", "jarvis",
+        "hey bohne", "ok bohne", "bohne",
+        "hey mokka", "ok mokka", "mokka",
+        "hey auto", "ok auto", "auto",
+        "hey gemini", "ok gemini", "gemini",
+        "hey assistent", "ok assistent", "assistent"
+    )
 
     fun toggle(context: Context) {
         if (_isListening.value) stopListening() else startListening(context)
