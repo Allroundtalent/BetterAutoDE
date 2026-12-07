@@ -39,5 +39,7 @@ Den aktuellen Stand gibt es als APK direkt unter den Releases:
   - `zIndex` schützt den `NotificationBanner` vor Überdeckung.
   - Buttons für Vorlesen (`CarIcons.Play`) und Antworten (`CarIcons.Mic`) im Banner.
   - Erkennung und Ansage von Sprachnachrichten sowie Audio-/Dauer-Hinweisen (`VoiceDurationRegex` nach den Imports) auch ohne reinen Text.
-- **Medien- & Widget-Optimierung:** Sofortiger Platzhalter-`Track` beim Öffnen einer App (z. B. Replaio Radio) und Priorisierung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
-- **Wetter & Release-Workflow:** Weawow-Quelle (`com.weawow`) in `WeatherProviders.kt`, Build mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
+- **Medien-, Navi- & Widget-Optimierung:**
+  - Sofortiger Platzhalter-`Track` beim Öffnen einer Musik-App und Priorisierung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
+  - Direktes Anstoßen von `PhoneAppDisplay.open(targetPkg)` bei sichtbarem `MapsWidget` sowie sofortige Anzeige des Navi-App-Namens als Platzhalter bis zum ersten Karten-Frame.
+- **Wetter & Release-Workflow:** Weawow-Quelle (`com.weawow`) in `WeatherProviders.kt`, Debug-Build mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.

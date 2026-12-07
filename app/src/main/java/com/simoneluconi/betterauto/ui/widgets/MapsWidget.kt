@@ -57,6 +57,11 @@ fun MapsWidget(modifier: Modifier = Modifier) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(section) { if (section == Section.PHONE_APP) pictureListener.pause() else pictureListener.resume() }
+    LaunchedEffect(targetPkg, section) {
+        if (targetPkg != null && section != Section.PHONE_APP) {
+            PhoneAppDisplay.open(targetPkg)
+        }
+    }
     LaunchedEffect(scale, launcherDensity) {
         pictureListener.rescale(scale, launcherDensity)
     }
@@ -81,6 +86,21 @@ fun MapsWidget(modifier: Modifier = Modifier) {
             .clip(shape)
             .background(colors.appBackdrop),
     ) {
+        val navLabel = remember(context, targetPkg) {
+            targetPkg?.let { pkg ->
+                runCatching { context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+            }
+        }
+        if (navLabel != null) {
+            CarLabel(
+                navLabel,
+                18.sp,
+                colors.text.copy(alpha = 0.65f),
+                weight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
         if (targetPkg != null) {
             AndroidView(
                 factory = { viewContext ->
