@@ -40,7 +40,7 @@ object GeminiVoice {
     val isListening: StateFlow<Boolean> = _isListening
 
     var apiKey: String = GeminiKeyVault.loadKey()
-    var model: String = "gemini-2.5-flash"
+    var model: String = "gemini-3.8-flash"
     var followUpEnabled: Boolean = true
     var maxFollowUps: Int = 3
     fun clearHistory() { history.clear(); followUpCount = 0 }

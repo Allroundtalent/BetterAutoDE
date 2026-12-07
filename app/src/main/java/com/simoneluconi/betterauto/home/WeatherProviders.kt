@@ -23,6 +23,7 @@ object WeatherProviders {
     /** Weather apps whose package name doesn't say so. */
     private val WeatherPackages = setOf(
         "com.sec.android.daemonapp", // Samsung Weather
+        "com.weawow", // Weawow
     )
 
     /** "Weather" in the languages a widget label is likely to be in. */
