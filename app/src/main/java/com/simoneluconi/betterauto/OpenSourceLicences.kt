@@ -45,10 +45,6 @@ private val Software = listOf(
 
 private val DataAndServices = listOf(
     OpenSourcePart("OpenStreetMap", R.string.licences_osm, "ODbL", "https://www.openstreetmap.org/copyright"),
-    OpenSourcePart("OpenFreeMap, OpenMapTiles", R.string.licences_openfreemap, "© OpenMapTiles", "https://openfreemap.org"),
-    OpenSourcePart("Overture Maps", R.string.licences_overture, "ODbL", "https://overturemaps.org"),
-    OpenSourcePart("Valhalla", R.string.licences_valhalla, "MIT", "https://github.com/valhalla/valhalla"),
-    OpenSourcePart("Photon (komoot)", R.string.licences_photon, "Apache-2.0", "https://photon.komoot.io"),
 )
 
 /** The phone app's licences page; a part's full licence opens over it, Back closes it. */
