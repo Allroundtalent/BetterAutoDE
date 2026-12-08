@@ -229,6 +229,14 @@ object GeminiVoice {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-DE")
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
+        if (requireWakeWord && isAudioBusy(appCtx)) {
+            recognizer?.destroy(); recognizer = null
+            if (wakeWordEnabled && passiveWakeMode) scope.launch {
+                while (wakeWordEnabled && passiveWakeMode && isAudioBusy(appCtx)) delay(2000L)
+                if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) }
+            }
+            return
+        }
         rec.startListening(intent)
     }
 
