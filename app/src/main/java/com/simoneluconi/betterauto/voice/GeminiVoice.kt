@@ -186,7 +186,7 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    val playing = isAudioBusy(appCtx); val hitWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; if (requireWakeWord && wakeWordEnabled && !hitWake) { setStatus(""); if (wakeWordEnabled && passiveWakeMode) scope.launch { delay(if (playing) 5000 else 400); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
+                    val playing = isAudioBusy(appCtx); val hitWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; if (requireWakeWord && wakeWordEnabled && !hitWake) { setStatus(""); if (wakeWordEnabled && passiveWakeMode) scope.launch { delay(if (playing) 3500 else 1200); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
                     val hadWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(appCtx); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(1100); if (wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, false) } }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice(appCtx)
                     setStatus(spoken)
                     if (!handleDirectCommand(appCtx, cmd)) askGemini(appCtx, cmd) else resumeMusicAfterVoice()
@@ -204,7 +204,7 @@ object GeminiVoice {
                     recognizer = null
                     val keepWake = requireWakeWord
                     scope.launch {
-                        delay(if (isAudioBusy(appCtx)) 4000L else 1500L)
+                        delay(if (isAudioBusy(appCtx)) 3500L else 1500L)
                         if (wakeWordEnabled && (!keepWake || passiveWakeMode)) {
                             Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = keepWake) }
                         }
@@ -218,7 +218,7 @@ object GeminiVoice {
                 val playing = isAudioBusy(appCtx)
                 setStatus(if (error == 7 || error == 6) (if (passiveWakeMode) "" else "Nichts verstanden.") else "Wake/Voice Fehler ($error)")
                 resumeMusicAfterVoice()
-                if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing) 5000L else if (error == 8) 2000L else 900L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
+                if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing) 3500L else if (error == 8) 2000L else 1200L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
                 
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
