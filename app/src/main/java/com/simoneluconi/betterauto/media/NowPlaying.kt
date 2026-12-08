@@ -391,6 +391,12 @@ object NowPlaying {
             }
         }
     }
+            if (wasLast) appContext.getSystemService(AudioManager::class.java)?.let { audio ->
+                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
+                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
+            }
+        }
+    }
 
     // A player started through its media browser: the connection is held while that app is followed, as Android Auto
     // holds it. Let go after 15 s, Symfonium closed its service at the next pause and the card lost the song
