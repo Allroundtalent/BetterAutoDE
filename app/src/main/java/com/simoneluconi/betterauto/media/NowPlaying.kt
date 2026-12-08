@@ -379,10 +379,10 @@ object NowPlaying {
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
             }
-            appContext.packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { appContext.startActivity(launchIntent) }
-            }
+            val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
+                ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            runCatching { appContext.startActivity(launchIntent) }
         }
     }
 
