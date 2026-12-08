@@ -408,7 +408,7 @@ fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { CarLabel(current.title, 20.sp, colors.text, Modifier.weight(1f, fill = false), weight = FontWeight.ExtraBold); CarLabel(current.appLabel, 15.sp, colors.text2, weight = FontWeight.Bold) }
                 val preview = previewOf(current, hid); if (preview.isNotEmpty()) CarLabel(preview, 18.sp, colors.text, weight = FontWeight.Medium, maxLines = 2)
             }
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Box(Modifier.carTapOnly{Speech.say(ctx,buildBannerSpeechText(current,hid))}.background(colors.surface2,CircleShape).padding(11.dp)){CarIcon(CarIcons.Play,colors.text,Modifier.size(20.dp))};if (current.replyAction != null) Box(Modifier.carTapOnly { shown = null; com.simoneluconi.betterauto.voice.GeminiVoice.startListening(ctx) }.background(colors.surface2, CircleShape).padding(11.dp), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Mic, colors.text, Modifier.size(20.dp)) }}
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Box(Modifier.carTapOnly{Speech.say(ctx,buildBannerSpeechText(current,hid))}.background(colors.surface2,CircleShape).padding(11.dp)){CarIcon(CarIcons.Play,colors.text,Modifier.size(20.dp))};if (current.replyAction != null) Box(Modifier.carTapOnly { CarNotifications.markReplyTarget(current); shown = null; com.simoneluconi.betterauto.voice.GeminiVoice.startListening(ctx) }.background(colors.surface2, CircleShape).padding(11.dp), contentAlignment = Alignment.Center) { CarIcon(CarIcons.Mic, colors.text, Modifier.size(20.dp)) }}
         }
     }
 }

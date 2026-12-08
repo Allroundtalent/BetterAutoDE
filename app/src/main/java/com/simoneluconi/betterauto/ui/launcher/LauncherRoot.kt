@@ -456,7 +456,9 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
             if (current == null) ArrivalPanel(Modifier.align(Alignment.BottomCenter).then(besideRail).padding(bottom = 28.dp, start = 24.dp, end = 24.dp))
             VoiceOverlay(Modifier.align(Alignment.BottomCenter).then(besideRail).padding(bottom = 28.dp, start = 24.dp, end = 24.dp))
             // No banner over a call, nor on the notifications screen itself
-            if (shownCall == null && section != Section.NOTIFICATIONS) {
+            val voiceActive by GeminiVoice.isListening.collectAsStateWithLifecycle()
+            val voiceStatus by GeminiVoice.statusText.collectAsStateWithLifecycle()
+            if (shownCall == null && section != Section.NOTIFICATIONS && !voiceActive && voiceStatus.isBlank()) {
                 // At the very top, over the status bar, where it hides the least
                 NotificationBanner(
                     settings,
