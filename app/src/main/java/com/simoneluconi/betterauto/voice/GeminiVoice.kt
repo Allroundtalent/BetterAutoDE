@@ -208,13 +208,10 @@ object GeminiVoice {
                 android.util.Log.w("GeminiVoice", "error=$error wake=$wakeWordEnabled passive=$passiveWakeMode")
                 recognizer?.destroy()
                 recognizer = null
-                setStatus(when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH,
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nichts verstanden."
-                    11 -> "Spracherkennung kurzzeitig getrennt (11)."
-                    else -> "Spracherkennung Fehler ($error)"
-                })
+                val playing = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+                setStatus(if (error == 7 || error == 6) (if (passiveWakeMode) "" else "Nichts verstanden.") else "Wake/Voice Fehler ($error)")
                 resumeMusicAfterVoice()
+                if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing || error == 8) 1500L else 500L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
                 
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
