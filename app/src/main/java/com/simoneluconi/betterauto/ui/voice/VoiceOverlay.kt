@@ -80,6 +80,28 @@ fun VoiceOverlay(modifier: Modifier = Modifier) {
                 weight = FontWeight.Medium,
                 maxLines = 4,
             )
+            if (statusText.contains("Senden oder abbrechen?", ignoreCase = true)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.album)
+                        .clickable { GeminiVoice.confirmSend(context) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CarLabel("Senden", 16.sp, colors.onAlbum, weight = FontWeight.Bold)
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.surface2)
+                        .clickable { GeminiVoice.cancelSend(context) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CarLabel("Abbrechen", 16.sp, colors.text, weight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

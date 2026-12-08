@@ -61,6 +61,38 @@ object GeminiVoice {
     var model: String = "gemini-3.8-flash"
     var followUpEnabled: Boolean = true
     var maxFollowUps: Int = 3
+    fun confirmSend(context: Context) {
+        val d = draft
+        if (d == null) {
+            setStatus("Kein Entwurf zum Senden vorhanden.")
+            return
+        }
+        draft = null
+        followUpJob?.cancel()
+        val ok = runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, d.body)
+                setPackage(d.wa)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+        val m = if (ok) "An ${d.who} übergeben." else "Fehler beim Öffnen von WhatsApp."
+        setStatus(m)
+        Speech.say(context, m)
+    }
+
+    fun cancelSend(context: Context) {
+        draft = null
+        followUpJob?.cancel()
+        Speech.stop()
+        val m = "Abgebrochen."
+        setStatus(m)
+        Speech.say(context, m)
+    }
+
     fun clearHistory() { history.clear(); followUpCount = 0 }
     var wakeWordEnabled: Boolean = false
     val wakeWords = listOf(
@@ -275,14 +307,23 @@ object GeminiVoice {
                 return true
             }
             draft = Draft(w, t, wa)
-            setStatus("An $w: $t. Senden oder abbrechen?")
+            setStatus("An $w: $t. Senden oder abbrechen?", autoClearMs = 0L)
             Speech.say(context, _statusText.value)
             return true
         }
         draft?.let { d ->
             if (t.matches(Regex("^(?:senden|absenden|ja|ok)$", RegexOption.IGNORE_CASE))) {
                 draft = null; followUpJob?.cancel()
-                val ok = runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, d.body).setPackage(d.wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+                val ok = runCatching {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, d.body)
+                        setPackage(d.wa)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                    true
+                }.getOrDefault(false)
                 val m = if (ok) "An ${d.who} übergeben." else "Fehler."
                 setStatus(m); Speech.say(context, m); return true
             }
@@ -330,7 +371,7 @@ object GeminiVoice {
             if (body.isEmpty() || wa == null) { setStatus("Fehlt."); return true }
             draft = Draft(who, body, wa)
             val msg = "An $who: $body. Senden oder abbrechen?"
-            setStatus(msg); Speech.say(context, msg)
+            setStatus(msg, autoClearMs = 0L); Speech.say(context, msg)
             followUpJob?.cancel(); val appCtx = context.applicationContext
             followUpJob = scope.launch { delay(1800L); if (!_isListening.value && draft != null) startListening(appCtx) }
             return true

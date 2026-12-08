@@ -398,7 +398,7 @@ fun NotificationBanner(settings: LauncherSettings, modifier: Modifier = Modifier
     val ctx = LocalContext.current; val hid = contentHidden()
     var shown by remember { mutableStateOf<CarNotification?>(null) }; var lastShown by remember { mutableStateOf<CarNotification?>(null) }
     LaunchedEffect(Unit) { CarNotifications.arrived.collect { n -> if (settings.quietMode.value || CarNotifications.visible(listOf(n), settings).isEmpty()) return@collect; shown = n; lastShown = n; Speech.say(ctx, buildBannerSpeechText(n, hid)) } }
-    LaunchedEffect(shown) { if (shown != null) { delay(BANNER_MS); shown = null } }
+    LaunchedEffect(shown?.key, shown?.time) { if (shown != null) { delay(BANNER_MS); shown = null } }
     val colors = LocalCarColors.current
     AnimatedVisibility(visible = shown != null, modifier = modifier, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
         val current = shown ?: lastShown ?: return@AnimatedVisibility; val shape = RoundedCornerShape(28.dp)
@@ -423,7 +423,7 @@ private fun timeAgo(time: Long): String {
     else DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString()
 }
 
-private const val BANNER_MS = 6000L
+private const val BANNER_MS = 15000L
 
 private fun buildBannerSpeechText(n: CarNotification, hidden: Boolean): String {
   val snd = n.last?.sender?.trim()?.takeIf{it.isNotEmpty()} ?: n.title.trim()
