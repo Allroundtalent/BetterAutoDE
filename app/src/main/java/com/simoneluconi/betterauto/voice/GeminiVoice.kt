@@ -165,10 +165,10 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return }
-                    val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim().ifEmpty { spoken }
+                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); if (passiveWakeMode) scope.launch { delay(300); if (passiveWakeMode && wakeWordEnabled) startListeningInternal(appCtx, true) }; return }
+                    val hadWake = wakeWords.any { spoken.lowercase().contains(it) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(650); if (wakeWordEnabled) startListeningInternal(appCtx, false) }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice()
                     setStatus(spoken)
-                    if (!handleDirectCommand(appCtx, clean)) askGemini(appCtx, clean) else resumeMusicAfterVoice()
+                    if (!handleDirectCommand(appCtx, cmd)) askGemini(appCtx, cmd) else resumeMusicAfterVoice()
                 } else {
                     setStatus("Nichts verstanden.")
                     resumeMusicAfterVoice()
@@ -197,7 +197,7 @@ object GeminiVoice {
                     else -> "Spracherkennung Fehler ($error)"
                 })
                 resumeMusicAfterVoice()
-                resumeMusicAfterVoice()
+                if (passiveWakeMode && wakeWordEnabled && requireWakeWord && error != SpeechRecognizer.ERROR_CLIENT && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) scope.launch { delay(450); if (passiveWakeMode && wakeWordEnabled) startListeningInternal(appCtx, true) }
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
@@ -334,24 +334,13 @@ object GeminiVoice {
             return true
         }
         draft?.let { d ->
-            if (t.matches(Regex("^(?:senden|absenden|ja|ok)$", RegexOption.IGNORE_CASE))) {
-                draft = null; followUpJob?.cancel()
-                val ok = runCatching {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, d.body)
-                        setPackage(d.wa)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                    true
-                }.getOrDefault(false)
-                val m = if (ok) "An ${d.who} übergeben." else "Fehler."
-                setStatus(m); Speech.say(context, m); return true
+            if (t.matches(Regex("^(?:senden|absenden|ja|ok|jetzt senden|schick ab|abschicken)$", RegexOption.IGNORE_CASE))) {
+                confirmSend(context)
+                return true
             }
-            if (t.matches(Regex("^(?:abbrechen|lassen|nein)$", RegexOption.IGNORE_CASE))) {
-                draft = null; followUpJob?.cancel(); Speech.stop()
-                setStatus("Abgebrochen."); Speech.say(context, "Abgebrochen."); return true
+            if (t.matches(Regex("^(?:abbrechen|lassen|nein|stopp|verwerfen)$", RegexOption.IGNORE_CASE))) {
+                cancelSend(context)
+                return true
             }
         }
 
@@ -411,26 +400,8 @@ object GeminiVoice {
                 val msg = if (m.groupValues[1].contains("arbeit", true) || m.groupValues[1].contains("hause", true)) "Keine Adresse für dieses Ziel hinterlegt." else "Kein Ziel erkannt."
                 setStatus(msg); Speech.say(context, msg); return true
             }
-            val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
-            val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
-            val navUri = if (prefPkg == "com.google.android.apps.maps") {
-                Uri.parse("google.navigation:q=" + Uri.encode(dest))
-            } else {
-                Uri.parse("geo:0,0?q=" + Uri.encode(dest))
-            }
-            val baseIntent = Intent(Intent.ACTION_VIEW, navUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-            if (prefPkg != null) {
-                runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg) }
-                val r1 = runCatching { context.startActivity(Intent(baseIntent).setPackage(prefPkg)) }
-                val ok = r1.isSuccess || runCatching { context.startActivity(Intent(baseIntent)) }.isSuccess
-                val msg = if (ok) "Navigation nach $dest wird gestartet." else "Navi-Start fehlgeschlagen."
-                setStatus(msg); Speech.say(context, msg)
-                return true
-            }
-
-            val r = runCatching { context.startActivity(baseIntent) }
-            val msg = if (r.isSuccess) "Navigation nach $dest wird gestartet." else "Navi-Start fehlgeschlagen: ${r.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
+            val ok = launchNavigation(context, dest)
+            val msg = if (ok) "Navigation nach $dest wird gestartet." else "Navi-Start fehlgeschlagen."
             setStatus(msg); Speech.say(context, msg); return true
         }
         Regex("""^(?:ruf|rufe|anrufen|call)\s+(.+?)(?:\s+an)?$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
@@ -571,10 +542,7 @@ object GeminiVoice {
             "navigate" -> {
                 val dest = normalizeNavDestination(context, act.query.ifBlank { act.text }).trimEnd('.', ',', '!', '?').trim()
                 if (dest.isEmpty()) { val m = act.spoken.ifBlank { "Kein Ziel erkannt." }; setStatus(m); Speech.say(context, m); return }
-                val pkg = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
-                val uri = if (pkg == "com.google.android.apps.maps") Uri.parse("google.navigation:q=" + Uri.encode(dest)) else Uri.parse("geo:0,0?q=" + Uri.encode(dest))
-                val base = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val ok = if (pkg != null) { runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(pkg) }; runCatching { context.startActivity(Intent(base).setPackage(pkg)) }.isSuccess || runCatching { context.startActivity(Intent(base)) }.isSuccess } else runCatching { context.startActivity(base) }.isSuccess
+                val ok = launchNavigation(context, dest)
                 val m = if (ok) act.spoken.ifBlank { "Navigation nach $dest wird gestartet." } else "Navi-Start fehlgeschlagen."; setStatus(m); Speech.say(context, m)
             }
             "call" -> {
@@ -594,6 +562,21 @@ object GeminiVoice {
             else -> { val r = act.spoken.ifBlank { raw }.trim(); setStatus(r); Speech.say(context, r) }
         }
     }
+
+private fun launchNavigation(context: Context, dest: String): Boolean {
+    val pref = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+    val u1 = if (pref == "com.google.android.apps.maps") Uri.parse("google.navigation:q=" + Uri.encode(dest)) else Uri.parse("geo:0,0?q=" + Uri.encode(dest))
+    val u2 = Uri.parse("geo:0,0?q=" + Uri.encode(dest))
+    if (pref != null) {
+        if (runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u1).setPackage(pref).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)) return true
+        if (u1 != u2 && runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u2).setPackage(pref).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)) return true
+        if (runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(pref); true }.getOrDefault(false)) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u2).setPackage(pref).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return true
+        }
+    }
+    return runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u1).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false) || runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, u2).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+}
 
 private val NAV_COMMAND_REGEX = Regex("""^(?:(?:bitte|mal|jetzt)\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\s+(?:nach|zu|zum|zur))?\s+(.+)$""", RegexOption.IGNORE_CASE)
 private val NAV_FILLER_REGEX = Regex("""^(?:bitte|mal)\s+|\s+(?:bitte|mal)$""", RegexOption.IGNORE_CASE)
