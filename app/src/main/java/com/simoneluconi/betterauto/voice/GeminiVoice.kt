@@ -278,7 +278,15 @@ object GeminiVoice {
         }
 
 
-        Regex("^(?:antworte|antworten|schreib|schreibe)(?:\\s+(?:ihm|ihr|zurück))?[:\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("^(?:schreib|schreibe|whatsapp|nachricht)\\\\s+(?:eine\\\\s+)?(?:whatsapp\\\\s+|nachricht\\\\s+)?an\\\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            pendingWhatsAppRecipient = m.groupValues[1].trim().trimEnd('.', ',', '!', '?')
+            val msg = "Was soll ich an ${pendingWhatsAppRecipient} schreiben?"
+            _statusText.value = msg; Speech.say(context, msg)
+            followUpJob?.cancel(); val appCtx = context.applicationContext
+            followUpJob = scope.launch { delay(2200L); if (!_isListening.value && pendingWhatsAppRecipient != null) startListening(appCtx) }
+            return true
+        }
+        Regex("^(?:antworte|antworten)(?:\\\\s+(?:ihm|ihr|zurück))?[:\\\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val body = m.groupValues[1].trim()
             val target = com.simoneluconi.betterauto.notifications.CarNotifications.lastReplyable.value
             val ok = target != null && body.isNotEmpty() && com.simoneluconi.betterauto.notifications.CarNotifications.reply(context, target, body)
@@ -304,7 +312,7 @@ object GeminiVoice {
             _statusText.value = msg; Speech.say(context, msg); return true
         }
         NAV_COMMAND_REGEX.find(t)?.let { m ->
-            val dest = normalizeNavDestination(m.groupValues[1])
+            val dest = normalizeNavDestination(m.groupValues[1]).trimEnd('.', ',', '!', '?').trim()
             if (dest.isEmpty()) { _statusText.value = "Kein Ziel erkannt."; return true }
             val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
             val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
