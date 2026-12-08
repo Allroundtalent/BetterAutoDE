@@ -102,7 +102,10 @@ fun MapsWidget(modifier: Modifier = Modifier) {
                     TextureView(viewContext).apply {
                         isOpaque = true
                         surfaceTextureListener = pictureListener
-                        setOnTouchListener { _, event ->
+                        setOnTouchListener { view, event ->
+                            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                                view.parent?.requestDisallowInterceptTouchEvent(true)
+                            }
                             if (event.actionMasked == MotionEvent.ACTION_DOWN ||
                                 event.actionMasked == MotionEvent.ACTION_MOVE ||
                                 event.actionMasked == MotionEvent.ACTION_UP ||

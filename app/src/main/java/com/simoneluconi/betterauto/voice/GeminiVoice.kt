@@ -108,9 +108,11 @@ object GeminiVoice {
         if (_isListening.value) stopListening() else startListening(context)
     }
 
-    fun startListening(context: Context) = startListeningInternal(context.applicationContext)
+    private var passiveWakeMode = false
 
-    private fun startListeningInternal(appCtx: Context) {
+    fun startListening(context: Context) = startListeningInternal(context.applicationContext, requireWakeWord = false)
+
+    private fun startListeningInternal(appCtx: Context, requireWakeWord: Boolean = false) {
         var retryDone = false
         Speech.stop()
         followUpJob?.cancel()
@@ -136,7 +138,7 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    if (wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return }
+                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return }
                     val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim().ifEmpty { spoken }
                     setStatus(spoken)
                     if (!handleDirectCommand(appCtx, clean)) askGemini(appCtx, clean)
