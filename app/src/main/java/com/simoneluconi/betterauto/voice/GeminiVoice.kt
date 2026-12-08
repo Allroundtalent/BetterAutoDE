@@ -110,10 +110,15 @@ object GeminiVoice {
         "hey jarvis", "ok jarvis", "jarvis",
         "hey bohne", "ok bohne", "bohne",
         "hey mokka", "ok mokka", "mokka",
-        "hey auto", "ok auto", "auto",
-        "hey gemini", "ok gemini", "gemini",
-        "hey assistent", "ok assistent", "assistent"
+        "hey auto", "ok auto",
+        "hey gemini", "ok gemini",
+        "hey assistent", "ok assistent"
     )
+    private fun isAudioBusy(ctx: Context): Boolean {
+        val np = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+        val am = runCatching { (ctx.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager)?.isMusicActive == true }.getOrDefault(false)
+        return np || am
+    }
 
     fun toggle(context: Context) {
         if (_isListening.value) stopListening() else startListening(context)
@@ -132,9 +137,11 @@ object GeminiVoice {
     private var passiveWakeMode = true
     private var pausedForVoice = false
     private var resumeJob: Job? = null
-    private fun pauseMusicForVoice() {
+    private fun pauseMusicForVoice(ctx: Context? = null) {
         resumeJob?.cancel()
-        if (com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true) {
+        val np = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+        val am = ctx?.let { runCatching { (it.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager)?.isMusicActive == true }.getOrDefault(false) } ?: false
+        if (np || am) {
             pausedForVoice = true
             runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }
         }
@@ -154,7 +161,7 @@ object GeminiVoice {
         Speech.stop()
         followUpJob?.cancel()
         apiJob?.cancel()
-        if (!requireWakeWord) pauseMusicForVoice()
+        if (!requireWakeWord) pauseMusicForVoice(appCtx)
         recognizer?.destroy()
 
         val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
@@ -180,8 +187,8 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    val playing = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true; val hitWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; if (requireWakeWord && wakeWordEnabled && !hitWake) { setStatus(""); if (wakeWordEnabled && passiveWakeMode) scope.launch { delay(if (playing) 1200 else 250); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
-                    val hadWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(1100); if (wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, false) } }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice()
+                    val playing = isAudioBusy(appCtx); val hitWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; if (requireWakeWord && wakeWordEnabled && !hitWake) { setStatus(""); if (wakeWordEnabled && passiveWakeMode) scope.launch { delay(if (playing) 1200 else 250); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
+                    val hadWake = !playing && wakeWords.any { Regex("\\b" + Regex.escape(it) + "\\b", RegexOption.IGNORE_CASE).containsMatchIn(spoken) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(appCtx); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(1100); if (wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, false) } }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice(appCtx)
                     setStatus(spoken)
                     if (!handleDirectCommand(appCtx, cmd)) askGemini(appCtx, cmd) else resumeMusicAfterVoice()
                 } else {
@@ -208,7 +215,7 @@ object GeminiVoice {
                 android.util.Log.w("GeminiVoice", "error=$error wake=$wakeWordEnabled passive=$passiveWakeMode")
                 recognizer?.destroy()
                 recognizer = null
-                val playing = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+                val playing = isAudioBusy(appCtx)
                 setStatus(if (error == 7 || error == 6) (if (passiveWakeMode) "" else "Nichts verstanden.") else "Wake/Voice Fehler ($error)")
                 resumeMusicAfterVoice()
                 if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing || error == 8) 1500L else 500L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
