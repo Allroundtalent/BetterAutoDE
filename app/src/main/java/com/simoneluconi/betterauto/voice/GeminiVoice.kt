@@ -145,7 +145,6 @@ object GeminiVoice {
         followUpJob?.cancel()
         apiJob?.cancel()
         if (!requireWakeWord) pauseMusicForVoice()
-        if (!requireWakeWord) pauseMusicForVoice()
         recognizer?.destroy()
 
         val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
@@ -226,9 +225,7 @@ object GeminiVoice {
     fun setWakeWordEnabled(context: Context, enabled: Boolean) {
         wakeWordEnabled = enabled
         passiveWakeMode = enabled
-        if (enabled) {
-            startListeningInternal(context.applicationContext, requireWakeWord = true)
-        } else {
+        if (!enabled) {
             stopListening()
         }
     }

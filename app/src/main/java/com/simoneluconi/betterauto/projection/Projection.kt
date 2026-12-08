@@ -67,6 +67,12 @@ class Projection(val context: Context) {
             virtualDisplay = display
             presentation = LauncherPresentation(context, display.display).also { it.show() }
             LauncherSettings.get(context).onSessionStart()
+            runCatching {
+                context.startActivity(
+                    Intent(context, com.simoneluconi.betterauto.MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                )
+            }
             NowPlaying.acquire(context) // released by stop(), which checks for a presentation
             CarNotifications.acquire(context)
             // Before a call comes: without it newer Android never shows us the calls

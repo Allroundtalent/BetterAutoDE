@@ -103,9 +103,7 @@ class AapService : Service() {
         // now, which in the background means a microphone service
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             foregroundTypes = foregroundTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-            if (!com.simoneluconi.betterauto.voice.GeminiVoice.wakeWordEnabled) {
-                com.simoneluconi.betterauto.voice.GeminiVoice.setWakeWordEnabled(applicationContext, true)
-            }
+            // Kein automatischer Mikrofon-/WakeWord-Start beim Service-Start
         }
         ShizukuAudio.init(this)
         CarAudio.onProjectionChanged = { main.post { refreshNotification() } }

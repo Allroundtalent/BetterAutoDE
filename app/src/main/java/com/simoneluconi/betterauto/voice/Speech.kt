@@ -99,9 +99,17 @@ object Speech {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
                 val wasPlaying = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
-                if (wasPlaying) { runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }; Thread.sleep(280) }
+                if (wasPlaying) { runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }; Thread.sleep(450) }
+                val am = appCtx.getSystemService(AudioManager::class.java)
+                val focusReq = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(attrs)
+                    .build()
+                runCatching { am?.requestAudioFocus(focusReq) }
                 val mp = MediaPlayer.create(appCtx, R.raw.startup, attrs, 0)
-                mp?.setOnCompletionListener { it.release() }
+                mp?.setOnCompletionListener {
+                    runCatching { am?.abandonAudioFocusRequest(focusReq) }
+                    it.release()
+                }
                 mp?.setOnErrorListener { player, _, _ ->
                     player.release()
                     true
