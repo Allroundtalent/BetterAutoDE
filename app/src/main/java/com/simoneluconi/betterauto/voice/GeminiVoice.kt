@@ -150,8 +150,12 @@ object GeminiVoice {
 
         val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
         recognizer = rec
-        _isListening.value = true
-        setStatus("Höre zu...")
+        if (!requireWakeWord) {
+            _isListening.value = true
+            setStatus("Höre zu...")
+        } else {
+            _isListening.value = false
+        }
 
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = Unit
