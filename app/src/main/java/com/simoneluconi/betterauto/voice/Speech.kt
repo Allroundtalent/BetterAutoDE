@@ -34,6 +34,16 @@ object Speech {
 
     fun say(context: Context, text: String) {
         if (text.isNotBlank()) lastSpoken = text
+        val wasPlaying = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+        if (wasPlaying && text.isNotBlank()) {
+            runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }
+            val resumeDelayMs = (text.length * 65L).coerceIn(1200L, 6000L)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (!com.simoneluconi.betterauto.voice.GeminiVoice.isListening.value && com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing != true) {
+                    runCatching { com.simoneluconi.betterauto.media.NowPlaying.resume() }
+                }
+            }, resumeDelayMs)
+        }
         val engine = tts
         if (engine != null && ready) {
             // The voice language may have been changed since the engine started

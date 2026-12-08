@@ -35,7 +35,10 @@ class WirelessCompanionService : CompanionDeviceService() {
         // The device that came up, if auto-connect is on for it (the car's dongle, a bench head unit...); with no
         // address (older Android) the one picked on the Wireless page. Upper case, as Bluetooth spells it
         val device = (address ?: WirelessConnector.savedDevice(this))?.uppercase() ?: return
-        if (!WirelessAutoConnect.isWatched(this, device)) return
+        if (!WirelessAutoConnect.isWatched(this, device)) {
+            EventLog.log("Wireless: device $device not watched by CompanionDeviceManager; open Wireless page to enable auto-connect")
+            return
+        }
         EventLog.log("Wireless: the head unit is in range, connecting automatically")
         runCatching {
             startForegroundService(
