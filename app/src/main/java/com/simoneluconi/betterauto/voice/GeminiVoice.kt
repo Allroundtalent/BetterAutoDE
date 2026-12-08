@@ -319,7 +319,12 @@ object GeminiVoice {
             }
             val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
             val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
-            val baseIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val navUri = if (prefPkg == "com.google.android.apps.maps") {
+                Uri.parse("google.navigation:q=" + Uri.encode(dest))
+            } else {
+                Uri.parse("geo:0,0?q=" + Uri.encode(dest))
+            }
+            val baseIntent = Intent(Intent.ACTION_VIEW, navUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
             if (prefPkg != null) {
                 runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg) }
