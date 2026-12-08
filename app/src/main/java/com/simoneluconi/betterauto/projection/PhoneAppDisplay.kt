@@ -31,7 +31,11 @@ object PhoneAppDisplay {
     /** Why an app can't be shown. */
     enum class Problem { NO_SHIZUKU, FAILED }
 
-    private val worker = Executors.newSingleThreadExecutor { Thread(it, "phone-apps") }
+    private val worker = Executors.newSingleThreadExecutor {
+        Thread(it, "phone-apps").apply {
+            priority = Thread.NORM_PRIORITY
+        }
+    }
 
     // Worker thread only
     private var connection: ShizukuAudio.Connection? = null

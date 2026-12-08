@@ -735,7 +735,7 @@ private fun PanelButton(icon: ImageVector, label: String, modifier: Modifier, on
  * The display draws into this view's surface while it is there and the launcher runs; gone or stopped, the display
  * sleeps. Its density follows the picture's size on this car's screen ([AppDensity]).
  */
-private class PictureListener(
+internal class PictureListener(
     private val context: android.content.Context,
     private var launcherDensity: Float,
     private var scale: Float,
@@ -797,7 +797,7 @@ private class PictureListener(
 }
 
 /** The view's pixels are the display's: each finger goes on as it is, by its own id. */
-private fun forwardTouch(event: MotionEvent) {
+internal fun forwardTouch(event: MotionEvent) {
     fun send(index: Int, action: Int) = PhoneAppDisplay.touch(event.getPointerId(index), action, event.getX(index), event.getY(index))
     when (event.actionMasked) {
         MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> send(event.actionIndex, MotionEvent.ACTION_DOWN)

@@ -122,10 +122,6 @@
     <string name="nav_spoken_stop_now">Du erreichst dein Zwischenziel %1$s</string>
     <string name="nav_spoken_stop_soon">dein Zwischenziel %1$s</string>
     <string name="nav_spoken_stop_reached">Zwischenziel erreicht. Weiter nach %1$s.</string>
-    <string name="nav_calculating">Route wird berechnet…</string>
-    <string name="nav_no_route">Keine Route nach %1$s gefunden</string>
-    <string name="nav_no_route_hint">Erneut versuchen oder das Ziel ändern</string>
-    <string name="nav_offline">Routenserver nicht erreichbar: erneuter Versuch</string>
     <string name="nav_retry">Erneut versuchen</string>
     <string name="nav_resolving">Suche Ort…</string>
     <string name="nav_confirm_end">Zum Beenden erneut drücken</string>
@@ -147,9 +143,6 @@
     <string name="home_stack_next_short">› %1$s</string>
     <string name="voice_searching_place">Suche nach „%1$s“…</string>
     <string name="voice_stop_already">%1$s ist bereits in der Route</string>
-    <string name="map_attribution" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap © Overture Maps</string>
-    <string name="map_attribution_route" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap © Overture Maps · Valhalla</string>
-    <string name="nav_search_attribution" translatable="false">Photon · © OpenStreetMap</string>
     <string name="licences_title">Open-Source-Lizenzen</string>
     <string name="licences_intro">BetterAuto ist freie Software unter der GNU GPL Version 3, aufgebaut aus den unten aufgeführten Open-Source-Komponenten und offenen Daten. Tippe auf einen Eintrag, um die Lizenz zu lesen oder die Seite zu öffnen.</string>
     <string name="licences_source">BetterAuto-Quellcode</string>
@@ -163,10 +156,6 @@
     <string name="licences_okhttp">Internetverbindungen: Home Assistant, Kartendaten, Routen, Suche</string>
     <string name="licences_shizuku">Verschiebt den Ton ins Auto, wenn Shizuku aktiv ist</string>
     <string name="licences_osm">Straßen und Orte der Karte, Straßennamen, Tempolimits: © OpenStreetMap contributors</string>
-    <string name="licences_openfreemap">Die Vektorkacheln der Karte</string>
-    <string name="licences_overture">Straßennamen, Nummern und Tempolimits unter dem Fahrzeug</string>
-    <string name="licences_valhalla">Die Routen für die Navigation, vom öffentlichen Server von FOSSGIS e. V.</string>
-    <string name="licences_photon">Suche nach Adressen und Orten</string>
     <string name="widget_notifications">Benachrichtigungen</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_theme">Design</string>
@@ -701,18 +690,15 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="settings_cat_voice">Sprache</string>
     <string name="settings_cat_vehicle">Fahrzeug und Einheiten</string>
     <string name="settings_cat_map">Karte</string>
-    <string name="settings_map_orientation">Kartenausrichtung</string>
-    <string name="settings_map_orientation_desc">Fahrtrichtung: Die Karte dreht sich mit dem Fahrzeug und blickt voraus. Norden oben: Norden bleibt immer oben.</string>
-    <string name="option_map_heading">Fahrtrichtung</string>
+
+<string name="option_map_heading">Fahrtrichtung</string>
     <string name="option_map_north">Norden oben</string>
-    <string name="settings_map_zoom">Standard-Zoom</string>
-    <string name="settings_map_zoom_desc">Wie nah die Karte beim Öffnen und beim Zurückkehren zum Fahrzeug ist. Der Drehregler zoomt weiterhin hinein und heraus.</string>
-    <string name="option_map_close">Nah</string>
+
+<string name="option_map_close">Nah</string>
     <string name="option_map_medium">Mittel</string>
     <string name="option_map_far">Fern</string>
-    <string name="settings_map_auto_zoom">Zoom nach Geschwindigkeit</string>
-    <string name="settings_map_auto_zoom_desc">Die Karte zeigt bei höherem Tempo mehr Strecke voraus und rückt innerorts wieder näher heran. Drehen am Regler übernimmt, bis die Karte zum Fahrzeug zurückkehrt.</string>
-    <string name="settings_speed_limit">Tempolimit</string>
+
+<string name="settings_speed_limit">Tempolimit</string>
     <string name="settings_speed_limit_desc">Das Tempolimit der aktuellen Straße aus OpenStreetMap: wird nur angezeigt, wenn es in den Kartendaten steht, niemals geraten.</string>
     <string name="settings_guidance_voice">Sprachführung</string>
     <string name="settings_guidance_voice_desc">Was die Navigation ansagt. Voll: jede Anweisung. Nur Hinweise: nur Ankünfte an Zwischenzielen und am Ziel. Stumm: nichts. Auch über die Lautsprechertaste auf der Karte änderbar.</string>
@@ -726,10 +712,6 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="nav_preview_motorways">Autobahnen</string>
     <string name="nav_preview_ferries">Fähren</string>
     <string name="nav_preview_slower">+%1$s</string>
-    <string name="settings_route_kind">Route</string>
-    <string name="settings_route_kind_desc">Schnellste: schnellste Straßen. Kürzeste: wenigste Kilometer, auch über langsamere Straßen. Während einer Fahrt geändert, wird die Route neu berechnet.</string>
-    <string name="option_route_fastest">Schnellste</string>
-    <string name="option_route_shortest">Kürzeste</string>
     <string name="settings_avoid_tolls">Maut vermeiden</string>
     <string name="settings_avoid_tolls_desc">Mautstraßen nur, wenn es keinen anderen Weg gibt.</string>
     <string name="settings_avoid_highways">Autobahnen vermeiden</string>
@@ -740,24 +722,6 @@ adb shell appops set com.simoneluconi.betterauto PROJECT_MEDIA allow</string>
     <string name="settings_avoid_unpaved_desc">Feld- und Schotterwege nur am Anfang oder Ende der Fahrt, oder wenn es keinen anderen Weg gibt.</string>
     <string name="settings_avoid_cash_tolls">Mautstellen nur mit Barzahlung vermeiden</string>
     <string name="settings_avoid_cash_tolls_desc">Mautstellen, die nur Bargeld annehmen, nur wenn es keinen anderen Weg gibt.</string>
-    <string name="settings_avoid_borders">Grenzen vermeiden</string>
-    <string name="settings_avoid_borders_desc">Die Route bleibt in einem Land, es sei denn, das Überqueren spart mehr als eine Stunde.</string>
-    <string name="route_server_title">Routenserver</string>
-    <string name="settings_route_server_desc">Woher die Navigationsrouten stammen: ein Valhalla-Server. Sofern du keinen eigenen angibst: der öffentliche Demo-Server von Valhalla, kostenlos, aber zum Testen gedacht, ohne Verfügbarkeitsgarantie. Die Orte deiner Route werden an den Server gesendet.</string>
-    <string name="route_server_short">Routen</string>
-    <string name="route_server_demo">Demo-Server</string>
-    <string name="route_server_demo_in_use">In Nutzung: Valhalla-Demo-Server (%1$s)</string>
-    <string name="route_server_in_use">In Nutzung: %1$s</string>
-    <string name="route_server_address">Eigener Server</string>
-    <string name="route_server_hint">https://valhalla.example.org</string>
-    <string name="route_server_note">Die Adresse eines Valhalla-Servers, den du selbst betreibst oder dem du vertraust. Port 8002 ohne http:// wird als lokaler Server (http) behandelt.</string>
-    <string name="route_server_invalid">Das ist keine Webadresse.</string>
-    <string name="route_server_checking">Prüfe Server…</string>
-    <string name="route_server_saved">Antwortet (Valhalla %1$s): Die nächste Route kommt von diesem Server.</string>
-    <string name="route_server_no_answer">Unter dieser Adresse antwortet kein Valhalla-Server. Prüfe die Adresse oder ob das Smartphone sie erreichen kann.</string>
-    <string name="route_server_use_anyway">Trotzdem verwenden</string>
-    <string name="route_server_use">Diesen Server verwenden</string>
-    <string name="route_server_back_to_demo">Zurück zum Demo-Server</string>
     <string name="settings_cat_smart_home">Smart Home</string>
     <string name="settings_cat_advanced">Erweitert</string>
     <string name="settings_more">Weitere Optionen</string>

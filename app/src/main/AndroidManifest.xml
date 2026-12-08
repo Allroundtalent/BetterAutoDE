@@ -158,34 +158,6 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- "Send to car": places, map links, addresses and contacts shared from any app, and the destination search.
-             Translucent: a share that finds its place just shows a toast over the app it came from. -->
-        <activity
-            android:exported="true"
-            android:label="@string/nav_send_to_car"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/x-vcard" />
-                <data android:mimeType="text/vcard" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="geo" />
-                <data android:scheme="google.navigation" />
-            </intent-filter>
-        </activity>
 
         <activity
             android:name=".CarPreviewActivity"

@@ -29,6 +29,8 @@ object GeminiVoice {
     private var recognizer: SpeechRecognizer? = null
     private var apiJob: Job? = null
     private var followUpJob: Job? = null
+    private data class Draft(val who: String, val body: String, val wa: String)
+    private var draft: Draft? = null
     private var followUpCount = 0
     private data class Turn(val role: String, val text: String)
     private val history = mutableListOf<Turn>()
@@ -40,19 +42,28 @@ object GeminiVoice {
     val isListening: StateFlow<Boolean> = _isListening
 
     var apiKey: String = GeminiKeyVault.loadKey()
-    var model: String = "gemini-2.5-flash"
+    var model: String = "gemini-3.8-flash"
     var followUpEnabled: Boolean = true
     var maxFollowUps: Int = 3
     fun clearHistory() { history.clear(); followUpCount = 0 }
     var wakeWordEnabled: Boolean = false
-    val wakeWords = listOf("hey gemini","ok gemini","hey auto")
+    val wakeWords = listOf(
+        "hey jarvis", "ok jarvis", "jarvis",
+        "hey bohne", "ok bohne", "bohne",
+        "hey mokka", "ok mokka", "mokka",
+        "hey auto", "ok auto", "auto",
+        "hey gemini", "ok gemini", "gemini",
+        "hey assistent", "ok assistent", "assistent"
+    )
 
     fun toggle(context: Context) {
         if (_isListening.value) stopListening() else startListening(context)
     }
 
-    fun startListening(context: Context) {
-        val appCtx = context.applicationContext
+    fun startListening(context: Context) = startListeningInternal(context.applicationContext)
+
+    private fun startListeningInternal(appCtx: Context) {
+        var retryDone = false
         Speech.stop()
         followUpJob?.cancel()
         apiJob?.cancel()
@@ -86,8 +97,26 @@ object GeminiVoice {
                 }
             }
             override fun onError(error: Int) {
+                if (error == 11 && !retryDone) {
+                    retryDone = true
+                    _statusText.value = "Verbinde Spracherkennung neu..."
+                    recognizer?.destroy()
+                    recognizer = null
+                    scope.launch {
+                        delay(250)
+                        if (_isListening.value) startListeningInternal(appCtx)
+                    }
+                    return
+                }
                 _isListening.value = false
-                _statusText.value = "Spracherkennung Fehler ($error)"
+                recognizer?.destroy()
+                recognizer = null
+                _statusText.value = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH,
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Nichts verstanden."
+                    11 -> "Spracherkennung kurzzeitig getrennt (11)."
+                    else -> "Spracherkennung Fehler ($error)"
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
@@ -216,6 +245,18 @@ object GeminiVoice {
 
     private fun handleDirectCommand(context: Context, text: String): Boolean {
         val t = text.trim()
+        draft?.let { d ->
+            if (t.matches(Regex("^(?:senden|absenden|ja|ok)$", RegexOption.IGNORE_CASE))) {
+                draft = null; followUpJob?.cancel()
+                val ok = runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, d.body).setPackage(d.wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+                val m = if (ok) "An ${d.who} übergeben." else "Fehler."
+                _statusText.value = m; Speech.say(context, m); return true
+            }
+            if (t.matches(Regex("^(?:abbrechen|lassen|nein)$", RegexOption.IGNORE_CASE))) {
+                draft = null; followUpJob?.cancel(); Speech.stop()
+                _statusText.value = "Abgebrochen."; Speech.say(context, "Abgebrochen."); return true
+            }
+        }
 
         if (t.matches(Regex("^(?:still|ruhe|stopp|stop|leise|halt|sei still)$", RegexOption.IGNORE_CASE))) {
             followUpJob?.cancel()
@@ -233,35 +274,6 @@ object GeminiVoice {
             return true
         }
 
-        if (t.matches(Regex("^(?:wie spät ist es|uhrzeit|wie viel uhr|zeit)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY)
-            val msg = "Es ist ${fmt.format(java.util.Date())} Uhr."
-            _statusText.value = msg
-            Speech.say(context, msg)
-            return true
-        }
-
-        if (t.matches(Regex("^(?:wie ist das wetter|wetter|wie wird das wetter|temperatur|wie warm ist es)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            _statusText.value = "Lade Wetter..."
-            apiJob?.cancel()
-            apiJob = scope.launch {
-                val msg = withContext(Dispatchers.IO) { fetchWeatherSummary(context) }
-                _statusText.value = msg
-                Speech.say(context, msg)
-            }
-            return true
-        }
-
-        if (t.matches(Regex("^(?:nächster termin|termine|kalender|was steht an|wann ist mein nächster termin)(?:\\s+.*)?$", RegexOption.IGNORE_CASE))) {
-            _statusText.value = "Prüfe Kalender..."
-            apiJob?.cancel()
-            apiJob = scope.launch {
-                val msg = withContext(Dispatchers.IO) { fetchNextEventSummary(context) }
-                _statusText.value = msg
-                Speech.say(context, msg)
-            }
-            return true
-        }
 
         Regex("^(?:antworte|antworten|schreib|schreibe)(?:\\s+(?:ihm|ihr|zurück))?[:\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val body = m.groupValues[1].trim()
@@ -270,11 +282,51 @@ object GeminiVoice {
             val msg = if (ok) "Antwort gesendet: $body" else "Keine Nachricht zum Antworten."
             _statusText.value = msg; Speech.say(context, msg); return true
         }
-        Regex("^(?:navigiere|navigier|route|bring mich)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
-            val dest = m.groupValues[1].trim()
-            val ok = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("google.navigation:q=" + android.net.Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
-            val msg = if (ok) "Navigation nach $dest gestartet." else "Navigation fehlgeschlagen."
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:eine\s+)?(?:whatsapp\s+|nachricht\s+)?(?:an\s+)?(.+?)(?:\s*:\s*|\s*,\s*|\s+dass\s+)([^:]+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
+            val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
+            if (body.isEmpty() || wa == null) { _statusText.value = "Fehlt."; return true }
+            draft = Draft(who, body, wa)
+            val msg = "An $who: $body. Senden oder abbrechen?"
+            _statusText.value = msg; Speech.say(context, msg)
+            followUpJob?.cancel(); val appCtx = context.applicationContext
+            followUpJob = scope.launch { delay(1800L); if (!_isListening.value && draft != null) startListening(appCtx) }
+            return true
+        }
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:an\s+)?(.+?)[:\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+            val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
+            val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
+            val ok = body.isNotEmpty() && wa != null && runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+            val msg = if (ok) "WhatsApp an $who vorbereitet." else "WhatsApp nicht verfügbar."
             _statusText.value = msg; Speech.say(context, msg); return true
+        }
+        NAV_COMMAND_REGEX.find(t)?.let { m ->
+            val dest = normalizeNavDestination(m.groupValues[1])
+            if (dest.isEmpty()) { _statusText.value = "Kein Ziel erkannt."; return true }
+            val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
+            val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            var launchError: String? = null
+            if (prefPkg != null) {
+                runCatching { settings.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP); com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg) }
+                scope.launch {
+                    delay(600)
+                    val r1 = runCatching { context.startActivity(Intent(intent).setPackage(prefPkg)) }
+                    if (r1.isFailure) {
+                        val r2 = runCatching { context.startActivity(intent) }
+                        if (r2.isFailure) {
+                            val err = "Navi-Start fehlgeschlagen: ${r2.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
+                            _statusText.value = err; Speech.say(context, err)
+                        }
+                    }
+                }
+            } else {
+                val r = runCatching { context.startActivity(intent) }
+                if (r.isFailure) {
+                    launchError = "Navi-Start fehlgeschlagen: ${r.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
+                }
+            }
+            val msg = launchError ?: "Navigation nach $dest wird gestartet."; _statusText.value = msg; Speech.say(context, msg); return true
         }
         Regex("^(?:ruf|rufe|anrufen|call)\\s+(.+?)(?:\\s+an)?$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val rawTarget = m.groupValues[1].trim()
@@ -363,4 +415,19 @@ object GeminiVoice {
         context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$nameQuery%"), null)?.use { if (it.moveToFirst()) it.getString(0)?.trim() else null }
     }.getOrNull()
 
+
+private val NAV_COMMAND_REGEX = Regex("^(?:navigiere|navigier|route|bring mich|fahr|fahre)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
+private val NAV_FILLER_REGEX = Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE)
+
+private fun normalizeNavDestination(raw: String): String {
+    val cleaned = raw
+        .replace(NAV_FILLER_REGEX, "")
+        .trim()
+        .trimEnd('.', ',', '!', '?')
+    return when (cleaned.lowercase().removePrefix("der ").removePrefix("die ").removePrefix("das ")) {
+        "arbeit" -> "Arbeit"
+        "zuhause", "hause" -> "Zuhause"
+        else -> cleaned
+    }
+}
 }

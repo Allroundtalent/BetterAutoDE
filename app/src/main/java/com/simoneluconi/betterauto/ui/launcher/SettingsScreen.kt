@@ -129,7 +129,7 @@ private fun SettingsContent(settings: LauncherSettings, modifier: Modifier) {
     val categories = remember { SettingsCatalog.carCategories() }
     val selected by CarSettingsNav.category.collectAsStateWithLifecycle()
     val pageOpen by CarSettingsNav.pageOpen.collectAsStateWithLifecycle()
-    val rowFocus = remember { categories.associateWith { FocusRequester() } }
+    val rowFocus = remember(categories) { categories.associateWith { FocusRequester() } }
     val paneFocus = remember { FocusRequester() }
     // Focus moves wait a frame: the target may only now be composed
     var toPane by remember { mutableIntStateOf(0) }
@@ -476,7 +476,7 @@ private fun NoteRow(item: PhoneNote, note: String?) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(Modifier.size(48.dp).background(colors.surface2, CircleShape), contentAlignment = Alignment.Center) {
-            CarIcon(CarIcons.Phone, colors.text2, Modifier.size(24.dp))
+            CarIcon(item.category.icon, colors.text2, Modifier.size(24.dp))
         }
         TitleBlock(stringResource(item.title), stringResource(item.description), note, Modifier.weight(1f))
         CarLabel(stringResource(R.string.settings_set_up_on_phone), 17.sp, colors.text2, Modifier.widthIn(max = 200.dp), maxLines = 2)

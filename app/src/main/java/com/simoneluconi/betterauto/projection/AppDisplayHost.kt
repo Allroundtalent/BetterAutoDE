@@ -123,6 +123,7 @@ class AppDisplayHost(context: Context) {
         val id = display?.display?.displayId ?: return "no app display"
         val component = shell.packageManager.getLaunchIntentForPackage(packageName)?.component
             ?: return "$packageName has no launcher activity"
+        run("am", "force-stop", packageName)
         val (exit, output) = run("am", "start", "--display", id.toString(), "-n", component.flattenToShortString())
         status = "launch ${component.flattenToShortString()} on $id: exit $exit"
         return if (exit == 0 && !output.contains("Error")) null else output.ifEmpty { "exit $exit" }

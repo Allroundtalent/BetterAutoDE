@@ -317,6 +317,34 @@ object NowPlaying {
         val settings = LauncherSettings.get(appContext)
         val wasLast = settings.recentApps.value.firstOrNull() == packageName
         settings.markRecent(packageName)
+        val app = MediaApps.info(appContext, packageName)
+        if (_track.value?.packageName != packageName) {
+            _track.value = Track(
+                packageName = packageName,
+                appLabel = app?.label ?: packageName,
+                appIcon = app?.icon,
+                title = app?.label ?: packageName,
+                artist = "",
+                album = "",
+                art = app?.icon,
+                accent = null,
+                durationMs = 0L,
+                positionMs = 0L,
+                positionUpdatedAt = SystemClock.elapsedRealtime(),
+                speed = 1f,
+                playing = false,
+                buffering = true,
+                shuffle = false,
+                repeat = false,
+                repeatOne = false,
+                playlist = null,
+                upNext = null,
+                queue = emptyList(),
+                activeQueueId = -1L,
+                customActions = emptyList(),
+                canSeek = false,
+            )
+        }
         val active = sessionManager?.let { activeSessions(it) }?.firstOrNull { it.packageName == packageName }
         if (active != null) {
             attach(active)
@@ -418,7 +446,10 @@ object NowPlaying {
         // Paused, only a music app's: chat apps leave sessions behind (a voice message heard), and one of those
         // took the card as "Unknown title" with the music app closed. Anything playing is followed
         val musicApps = MediaApps.installed(appContext).toSet()
-        val best = list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val lastPkg = LauncherSettings.get(appContext).recentApps.value.firstOrNull()
+        val best = list.firstOrNull { it.packageName == lastPkg && it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: list.firstOrNull { it.packageName == lastPkg }
             ?: list.firstOrNull { it.packageName in musicApps }
         if (best?.sessionToken == attachedToken) {
             publish()

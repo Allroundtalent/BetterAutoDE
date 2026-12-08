@@ -95,6 +95,7 @@ class AudioSinkChannel(
     private val focusGranted = Semaphore(0)
     private var pausedByCar = false
     private var lossTransient = false
+    private var pendingPause: Runnable? = null
     private var lostAt = 0L
 
     // Set when the car takes the sound back while we hold the focus; the capture thread then ends the stream
@@ -182,6 +183,7 @@ class AudioSinkChannel(
                 if (pausedByCar) {
                     pausedByCar = false
                     if (lossTransient || SystemClock.elapsedRealtime() - lostAt < LOSS_BOUNCE_MS) {
+                        pendingPause?.let { main.removeCallbacks(it); pendingPause = null }
                         EventLog.log("Media audio: focus is back, resuming the player")
                         main.post { NowPlaying.resume() }
                     }
@@ -199,8 +201,16 @@ class AudioSinkChannel(
                 pausedByCar = NowPlaying.track.value?.playing == true
                 lossTransient = state == AudioFocusStateType.AUDIO_FOCUS_STATE_LOSS_TRANSIENT
                 lostAt = SystemClock.elapsedRealtime()
-                EventLog.log("Media audio: the car took the sound, pausing the player")
-                NowPlaying.pause()
+                pendingPause?.let { main.removeCallbacks(it) }
+                val r = Runnable {
+                    pendingPause = null
+                    if (!hasFocus) {
+                        EventLog.log("Media audio: the car took the sound, pausing the player")
+                        NowPlaying.pause()
+                    }
+                }
+                pendingPause = r
+                main.postDelayed(r, 250L)
             }
             // Ducking: the car mixes its prompt over our audio at a lower level, keep playing
             else -> Unit

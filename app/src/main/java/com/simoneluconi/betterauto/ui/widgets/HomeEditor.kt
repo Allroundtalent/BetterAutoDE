@@ -271,9 +271,13 @@ internal fun HomeEditor(settings: LauncherSettings, shape: ScreenShape, mirrored
                 shown.places.forEachIndexed { index, place ->
                     val box = geometry.places[index]
                     key(index) {
+                        val lineWeight = shown.lines.firstOrNull { place in it.places }?.weight ?: 1f
+                        val activeWeight = if (shown.lines.firstOrNull { place in it.places }?.places?.size == 1) lineWeight else place.weight
                         EditPlace(
                             index, place, moving, compact = box.height < COMPACT_HEIGHT,
-                            Modifier.offset(box.x.dp, box.y.dp).size(box.width.dp, box.height.dp).focusRequester(placeFocus[index]),
+                            activeWeight = activeWeight,
+                            onCycleSize = { change("place ${index + 1} resized") { it.cycleSize(index) } },
+                            modifier = Modifier.offset(box.x.dp, box.y.dp).size(box.width.dp, box.height.dp).focusRequester(placeFocus[index]),
                         )
                     }
                 }
@@ -418,21 +422,47 @@ private fun Pill(text: String, primary: Boolean, modifier: Modifier = Modifier, 
  * cards are only a picture (the drops take the knob), the moving one marked.
  */
 @Composable
-private fun EditPlace(index: Int, place: HomePlace, moving: Int?, compact: Boolean, modifier: Modifier) {
+private fun sizeTag(weight: Float): String = when {
+    weight >= 1.35f -> "L"
+    weight <= 0.82f -> "S"
+    else -> "M"
+}
+
+@Composable
+private fun EditPlace(
+    index: Int,
+    place: HomePlace,
+    moving: Int?,
+    compact: Boolean,
+    activeWeight: Float,
+    onCycleSize: () -> Unit,
+    modifier: Modifier,
+) {
     val colors = LocalCarColors.current
     val context = LocalContext.current
     val shape = RoundedCornerShape(28.dp)
     val placeName = HomeWidgets.placeTitle(context, index)
     val label = HomeWidgets.label(context, place.main)
     val more = place.pages.size - 1
+    val tag = sizeTag(activeWeight)
     val content = @Composable {
         if (!compact) CarLabel(placeName, 18.sp, colors.text2, maxLines = 1)
         HomeWidgets.kind(place.main.type)?.let { CarIcon(it.icon, colors.text, Modifier.size(if (compact) 32.dp else 40.dp)) }
         CarLabel(label, 24.sp, colors.text, weight = FontWeight.Bold, maxLines = if (compact) 1 else 2, textAlign = TextAlign.Center, shrinkToFit = true)
         if (more > 0) CarLabel(stringResource(R.string.home_stack_more, more), 17.sp, colors.text2, weight = FontWeight.Bold)
         if (moving == null) {
-            Box(Modifier.background(colors.surface2, RoundedCornerShape(50)).padding(horizontal = 24.dp, vertical = 10.dp)) {
-                CarLabel(stringResource(R.string.home_edit_change), 19.sp, colors.text, weight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.background(colors.surface2, RoundedCornerShape(50)).padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    CarLabel(stringResource(R.string.home_edit_change), 19.sp, colors.text, weight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier
+                        .carClickable(RoundedCornerShape(50), "Größe $tag", onClick = onCycleSize)
+                        .background(colors.surface2, RoundedCornerShape(50))
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    CarLabel(tag, 19.sp, colors.text, weight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -525,7 +555,11 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
     val colors = LocalCarColors.current
     val context = LocalContext.current
     val home by settings.home(shape).collectAsStateWithLifecycle()
-    val current = home.place(index)?.main
+    val place = home.place(index) ?: return
+    val pages = place.pages
+    val current = place.main
+    val elsewhereMains = home.mains.mapIndexedNotNull { i, c -> if (i != index) c else null }.toSet()
+    fun savePages(next: List<WidgetChoice>) { if (next.isNotEmpty()) homeSetting.change(settings, shape, "place ${index + 1} holds ${next.joinToString { it.type.name }}", SettingsSurface.CAR) { it.withPages(index, next) } }
     // What the place holds stays listed even when this phone can't offer it any more
     val choices = if (current == null || current in offered) offered else offered + current
     val focus = remember { FocusRequester() }
@@ -576,6 +610,8 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
                     val label = HomeWidgets.label(context, choice)
                     val elsewhere = home.mains.indexOf(choice).takeIf { it >= 0 && it != index }
                     val selected = choice == current
+                    val inStack = choice in pages
+                    val canToggleStack = choice !in elsewhereMains && (!inStack || pages.size > 1)
                     val rowShape = RoundedCornerShape(22.dp)
                     Row(
                         Modifier
@@ -597,6 +633,7 @@ private fun WidgetPicker(index: Int, shape: ScreenShape, settings: LauncherSetti
                                 CarLabel(stringResource(R.string.widget_in_place, it + 1), 17.sp, colors.text2)
                             }
                         }
+                        if (canToggleStack) { val icon = if (inStack) CarIcons.Minus else CarIcons.Plus; Box(Modifier.carClickable(CircleShape, label) { savePages(if (inStack) pages.filter { it != choice } else pages + choice) }.background(if (inStack) colors.focus.copy(alpha = 0.25f) else colors.surface, CircleShape).size(44.dp), contentAlignment = Alignment.Center) { CarIcon(icon, colors.text, Modifier.size(22.dp)) } }
                         if (selected) CarIcon(CarIcons.Check, colors.focus, Modifier.size(28.dp))
                     }
                 }

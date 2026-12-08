@@ -29,6 +29,7 @@ enum class SettingsCategory(@param:StringRes val title: Int, val summaryKeys: Li
     HOME_SCREEN(R.string.settings_cat_home, listOf("home_widgets")),
     DISPLAY(R.string.settings_cat_display, listOf("theme", "app_bar")),
     MUSIC(R.string.settings_cat_music, listOf("auto_play")),
+    NAVIGATION(R.string.nav_app_title, emptyList()),
     NOTIFICATIONS(R.string.settings_cat_notifications, listOf("quiet_mode", "notification_privacy")),
     VOICE(R.string.settings_cat_voice, listOf("voice_enabled", "voice_microphone")),
     VEHICLE(R.string.settings_cat_vehicle, listOf("units", "temperature_unit")),
@@ -462,6 +463,9 @@ object SettingsCatalog {
             { it.temperatureUnit }, LauncherSettings::setTemperatureUnit,
         ),
         ChoiceSetting("engine_light", vehicle, R.string.settings_engine_light, R.string.settings_engine_light_desc, shownHidden, { it.showEngineLight }, LauncherSettings::setShowEngineLight),
+
+        // Navigation app: chosen on the phone
+        PhoneNote("nav_app_note", SettingsCategory.NAVIGATION, R.string.nav_app_title, R.string.settings_nav_app_desc),
 
         // Smart home: linked and chosen on the phone
         PhoneNote("smart_home_note", SettingsCategory.SMART_HOME, R.string.smarthome_title, R.string.settings_smart_home_car_desc),

@@ -54,7 +54,7 @@ object PhoneSettingsSections {
             summary = { exlapSummary() }) { ExlapPhoneSettings() },
         Section("smart_home", SettingsCategory.SMART_HOME, R.string.smarthome_title, R.string.settings_smart_home_desc,
             summary = { smartHomeSummary() }) { SmartHomePhoneSettings() },
-        Section("nav_app", SettingsCategory.APPS, R.string.nav_app_title, R.string.settings_nav_app_desc,
+        Section("nav_app", SettingsCategory.NAVIGATION, R.string.nav_app_title, R.string.settings_nav_app_desc,
             summary = { navAppSummary() }) { NavAppPhoneSettings() },
     )
 

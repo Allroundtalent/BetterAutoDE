@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import android.view.InputDevice
@@ -299,7 +300,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                         Key.DirectionDown -> FocusDirection.Down
                         else -> null
                     }
-                    val panelOpen = NavOverlayShown.value || GeminiVoice.isListening.value || BarEditor.open.value ||
+                    val panelOpen = GeminiVoice.isListening.value || BarEditor.open.value ||
                         HomeEdit.active.value || PhoneAppPanelShown.value
                     // A touchpad's step is a Tab with a direction: the next control that way, across zones and into the
                     // bar. Where nothing lies that way (the bar keeps its focus, the screen's edge) the zone beside or the
@@ -459,7 +460,7 @@ private fun LauncherContent(focus: LauncherFocus?, insets: PaddingValues) {
                 // At the very top, over the status bar, where it hides the least
                 NotificationBanner(
                     settings,
-                    Modifier.align(Alignment.TopCenter).then(if (left && !fullApp) Modifier.padding(start = RAIL_WIDTH) else Modifier)
+                    Modifier.align(Alignment.TopCenter).zIndex(25f).then(if (left && !fullApp) Modifier.padding(start = RAIL_WIDTH) else Modifier)
                         .padding(top = 10.dp, start = 24.dp, end = 24.dp),
                 )
             }
@@ -489,7 +490,7 @@ private fun MainArea(section: Section, settings: LauncherSettings, modifier: Mod
         AnimatedContent(
             targetState = section,
             transitionSpec = {
-                (fadeIn(tween(220, delayMillis = 60)) + scaleIn(tween(320), initialScale = 0.96f)) togetherWith
+                fadeIn(tween(140)) togetherWith
                     fadeOut(tween(140))
             },
             modifier = Modifier.weight(1f),
