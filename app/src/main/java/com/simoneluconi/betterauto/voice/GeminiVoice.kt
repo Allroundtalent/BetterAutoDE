@@ -192,6 +192,7 @@ object GeminiVoice {
                     return
                 }
                 _isListening.value = false
+                android.util.Log.w("GeminiVoice", "error=$error wake=$wakeWordEnabled passive=$passiveWakeMode")
                 recognizer?.destroy()
                 recognizer = null
                 setStatus(when (error) {
