@@ -322,20 +322,11 @@ object GeminiVoice {
             val baseIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
             if (prefPkg != null) {
-                runCatching {
-                    settings.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
-                    com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg)
-                }
-                val startMsg = "Navigation nach $dest wird gestartet."
-                _statusText.value = startMsg; Speech.say(context, startMsg)
-                scope.launch {
-                    delay(600)
-                    val r1 = runCatching { context.startActivity(Intent(baseIntent).setPackage(prefPkg)) }
-                    if (r1.isFailure && runCatching { context.startActivity(Intent(baseIntent)) }.isFailure) {
-                        val err = "Navi-Start fehlgeschlagen."
-                        _statusText.value = err; Speech.say(context, err)
-                    }
-                }
+                runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg) }
+                val r1 = runCatching { context.startActivity(Intent(baseIntent).setPackage(prefPkg)) }
+                val ok = r1.isSuccess || runCatching { context.startActivity(Intent(baseIntent)) }.isSuccess
+                val msg = if (ok) "Navigation nach $dest wird gestartet." else "Navi-Start fehlgeschlagen."
+                _statusText.value = msg; Speech.say(context, msg)
                 return true
             }
 
