@@ -161,8 +161,7 @@ object GeminiVoice {
         Speech.stop()
         followUpJob?.cancel()
         apiJob?.cancel()
-        if (!requireWakeWord) pauseMusicForVoice(appCtx)
-        recognizer?.destroy()
+                recognizer?.destroy()
 
         val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
         recognizer = rec
@@ -218,7 +217,7 @@ object GeminiVoice {
                 val playing = isAudioBusy(appCtx)
                 setStatus(if (error == 7 || error == 6) (if (passiveWakeMode) "" else "Nichts verstanden.") else "Wake/Voice Fehler ($error)")
                 resumeMusicAfterVoice()
-                if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing || error == 8) 1500L else 500L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
+                if (wakeWordEnabled && passiveWakeMode && requireWakeWord) scope.launch { delay(if (playing) 2500L else if (error == 8) 1500L else 700L); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = true) } }
                 
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
