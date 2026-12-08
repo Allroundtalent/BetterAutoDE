@@ -171,7 +171,7 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); if (passiveWakeMode) scope.launch { delay(300); if (passiveWakeMode && wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
+                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return; return }
                     val hadWake = wakeWords.any { spoken.lowercase().contains(it) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(1100); if (wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, false) } }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice()
                     setStatus(spoken)
                     if (!handleDirectCommand(appCtx, cmd)) askGemini(appCtx, cmd) else resumeMusicAfterVoice()
@@ -206,7 +206,7 @@ object GeminiVoice {
                     else -> "Spracherkennung Fehler ($error)"
                 })
                 resumeMusicAfterVoice()
-                if (passiveWakeMode && wakeWordEnabled && requireWakeWord && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) scope.launch { delay(450); if (passiveWakeMode && wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }
+                
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })

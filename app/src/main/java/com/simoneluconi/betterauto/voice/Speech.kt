@@ -98,6 +98,8 @@ object Speech {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
+                val wasPlaying = com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true
+                if (wasPlaying) { runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }; Thread.sleep(280) }
                 val mp = MediaPlayer.create(appCtx, R.raw.startup, attrs, 0)
                 mp?.setOnCompletionListener { it.release() }
                 mp?.setOnErrorListener { player, _, _ ->
