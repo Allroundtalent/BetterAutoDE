@@ -326,6 +326,9 @@ object NowPlaying {
      * ignores when it comes from another app, but not from the system: that one goes to the last player.
      */
     fun open(packageName: String) {
+        if (_track.value?.packageName != null && _track.value?.packageName != packageName) {
+            controller?.pause()
+        }
         val settings = LauncherSettings.get(appContext)
         val wasLast = settings.recentApps.value.firstOrNull() == packageName
         settings.markRecent(packageName)
@@ -361,17 +364,11 @@ object NowPlaying {
         if (active != null) {
             attach(active)
         }
-        val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
-            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        val launched = runCatching {
-            appContext.startActivity(launchIntent)
-            true
-        }.onFailure { err ->
-            EventLog.log("Now playing: startActivity failed for $packageName: ${err.message}")
-        }.getOrDefault(false)
-
-        if (active != null && launched) return
+        if (active != null) {
+            controller?.play()
+            return
+        }
+        val launched = false
 
         // Its session, once it shows up, is followed and played by the controller that connects to it
         resumeAskedAt = SystemClock.elapsedRealtime()
