@@ -458,11 +458,14 @@ object NowPlaying {
         // Paused, only a music app's: chat apps leave sessions behind (a voice message heard), and one of those
         // took the card as "Unknown title" with the music app closed. Anything playing is followed
         val musicApps = MediaApps.installed(appContext).toSet()
-        val lastPkg = LauncherSettings.get(appContext).recentApps.value.firstOrNull()
-        val best = list.firstOrNull { it.packageName == lastPkg && it.playbackState?.state == PlaybackState.STATE_PLAYING }
+        val lastMusicPkg = LauncherSettings.get(appContext).recentApps.value.firstOrNull { it in musicApps }
+        val activeStarterPkg = starterPackage?.takeIf { it in musicApps }
+        val preferredPkg = activeStarterPkg ?: lastMusicPkg
+        val best = list.firstOrNull { it.packageName == preferredPkg && it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?: list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING && it.packageName in musicApps }
             ?: list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: list.firstOrNull { it.packageName == lastPkg }
-            ?: list.firstOrNull { it.packageName in musicApps }
+            ?: list.firstOrNull { it.packageName == preferredPkg }
+            ?: list.firstOrNull { it.packageName in musicApps && (it.playbackState?.state == PlaybackState.STATE_PAUSED || it.playbackState?.state == PlaybackState.STATE_BUFFERING) }
         if (best?.sessionToken == attachedToken) {
             publish()
             return

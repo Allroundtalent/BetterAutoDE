@@ -110,6 +110,22 @@ object GeminiVoice {
     }
 
     private var passiveWakeMode = false
+    private var pausedForVoice = false
+    private var resumeJob: Job? = null
+    private fun pauseMusicForVoice() {
+        resumeJob?.cancel()
+        if (com.simoneluconi.betterauto.media.NowPlaying.track.value?.playing == true) {
+            pausedForVoice = true
+            runCatching { com.simoneluconi.betterauto.media.NowPlaying.pause() }
+        }
+    }
+    private fun resumeMusicAfterVoice(delayMs: Long = 450L) {
+        if (!pausedForVoice || _isListening.value || followUpJob?.isActive == true || apiJob?.isActive == true) return
+        if (draft != null || pendingWhatsAppRecipient != null) return
+        pausedForVoice = false
+        resumeJob?.cancel()
+        resumeJob = scope.launch { delay(delayMs); runCatching { com.simoneluconi.betterauto.media.NowPlaying.resume() } }
+    }
 
     fun startListening(context: Context) = startListeningInternal(context.applicationContext, requireWakeWord = false)
 
@@ -118,6 +134,8 @@ object GeminiVoice {
         Speech.stop()
         followUpJob?.cancel()
         apiJob?.cancel()
+        if (!requireWakeWord) pauseMusicForVoice()
+        if (!requireWakeWord) pauseMusicForVoice()
         recognizer?.destroy()
 
         val rec = SpeechRecognizer.createSpeechRecognizer(appCtx)
@@ -142,9 +160,10 @@ object GeminiVoice {
                     if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return }
                     val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim().ifEmpty { spoken }
                     setStatus(spoken)
-                    if (!handleDirectCommand(appCtx, clean)) askGemini(appCtx, clean)
+                    if (!handleDirectCommand(appCtx, clean)) askGemini(appCtx, clean) else resumeMusicAfterVoice()
                 } else {
                     setStatus("Nichts verstanden.")
+                    resumeMusicAfterVoice()
                 }
             }
             override fun onError(error: Int) {
@@ -169,6 +188,8 @@ object GeminiVoice {
                     11 -> "Spracherkennung kurzzeitig getrennt (11)."
                     else -> "Spracherkennung Fehler ($error)"
                 })
+                resumeMusicAfterVoice()
+                resumeMusicAfterVoice()
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
@@ -202,6 +223,7 @@ object GeminiVoice {
         recognizer?.stopListening()
         recognizer?.destroy()
         recognizer = null
+        resumeMusicAfterVoice()
     }
 
     fun askGemini(context: Context, prompt: String) {
@@ -216,10 +238,12 @@ object GeminiVoice {
             val act = parseGeminiAction(raw)
             history.add(Turn("model", act.spoken.ifBlank { raw })); while (history.size > 10) history.removeAt(0)
             executeGeminiAction(appCtx, act, raw)
+            resumeMusicAfterVoice()
         }
     }
-    private fun requestGeminiHistory(key: String, modelName: String, turns: List<Turn>, runtimeContext: String): String {
-        return try {
+    private suspend fun requestGeminiHistory(key: String, modelName: String, turns: List<Turn>, runtimeContext: String): String {
+        val backoffs = longArrayOf(450L, 1000L, 1800L)
+        for (attempt in 0..backoffs.size) { try {
             val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
             val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
@@ -239,9 +263,13 @@ object GeminiVoice {
             val code = conn.responseCode
             val raw = if (code in 200..299) conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             conn.disconnect()
+            if (code == 503 && attempt < backoffs.size) { setStatus("Gemini überlastet, Retry..."); delay(backoffs[attempt]); continue }
+            if (code == 503) return "Gemini-Dienst gerade überlastet (503)."
             if (code !in 200..299) return "Gemini-Fehler ($code)"
-            JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")?.trim().orEmpty().ifEmpty { "Leere Antwort erhalten." }
-        } catch (e: Exception) { "Netzwerkfehler: ${e.message ?: "unbekannt"}" }
+            return JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")?.trim().orEmpty().ifEmpty { "Leere Antwort erhalten." }
+        } catch (e: Exception) { if (attempt < backoffs.size && e.message?.contains("503") == true) { delay(backoffs[attempt]); continue }; return "Netzwerkfehler: ${e.message ?: "unbekannt"}" }
+        }
+        return "Gemini-Dienst gerade überlastet (503)."
     }
 
     private fun requestGeminiText(key: String, modelName: String, prompt: String): String {

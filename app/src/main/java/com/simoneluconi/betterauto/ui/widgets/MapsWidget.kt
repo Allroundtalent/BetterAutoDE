@@ -11,6 +11,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,7 +31,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.simoneluconi.betterauto.R
-import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 import com.simoneluconi.betterauto.settings.LauncherSettings
 import com.simoneluconi.betterauto.settings.Section
 import com.simoneluconi.betterauto.ui.CarLabel
@@ -38,6 +40,7 @@ import com.simoneluconi.betterauto.ui.carClickable
 import com.simoneluconi.betterauto.ui.map.NavPickerOpen
 import com.simoneluconi.betterauto.ui.map.resolveNavTargetPackage
 import com.simoneluconi.betterauto.ui.theme.LocalCarColors
+import com.simoneluconi.betterauto.projection.PhoneAppDisplay
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -56,7 +59,19 @@ fun MapsWidget(modifier: Modifier = Modifier) {
     val pictureListener = remember { PictureListener(context, launcherDensity, scale) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
-    LaunchedEffect(section) { if (section == Section.PHONE_APP) pictureListener.pause() else pictureListener.resume() }
+    var startingStream by remember(targetPkg) { mutableStateOf(targetPkg != null) }
+    LaunchedEffect(section, targetPkg) {
+        if (section == Section.PHONE_APP) { pictureListener.pause() }
+        else {
+            pictureListener.resume()
+            val pkg = targetPkg
+            if (pkg != null && PhoneAppDisplay.open.value != pkg) {
+                startingStream = true; delay(600L)
+                if (section != Section.PHONE_APP && PhoneAppDisplay.open.value != pkg) runCatching { PhoneAppDisplay.open(pkg) }
+            }
+            startingStream = false
+        }
+    }
     LaunchedEffect(scale, launcherDensity) {
         pictureListener.rescale(scale, launcherDensity)
     }
@@ -88,7 +103,7 @@ fun MapsWidget(modifier: Modifier = Modifier) {
         }
         if (navLabel != null) {
             CarLabel(
-                navLabel,
+                if (startingStream) "$navLabel wird geladen..." else navLabel,
                 18.sp,
                 colors.text.copy(alpha = 0.65f),
                 weight = FontWeight.Medium,
