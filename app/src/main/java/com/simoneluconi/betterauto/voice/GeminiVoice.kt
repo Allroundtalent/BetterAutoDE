@@ -105,7 +105,7 @@ object GeminiVoice {
     }
 
     fun clearHistory() { history.clear(); followUpCount = 0 }
-    var wakeWordEnabled: Boolean = false
+    var wakeWordEnabled: Boolean = true
     val wakeWords = listOf(
         "hey jarvis", "ok jarvis", "jarvis",
         "hey bohne", "ok bohne", "bohne",
@@ -119,7 +119,17 @@ object GeminiVoice {
         if (_isListening.value) stopListening() else startListening(context)
     }
 
-    private var passiveWakeMode = false
+    fun ensureWakeListening(context: Context) {
+        if (wakeWordEnabled) {
+            passiveWakeMode = true
+            Handler(Looper.getMainLooper()).post {
+                if (wakeWordEnabled && passiveWakeMode && !_isListening.value) {
+                    startListeningInternal(context.applicationContext, requireWakeWord = true)
+                }
+            }
+        }
+    }
+    private var passiveWakeMode = true
     private var pausedForVoice = false
     private var resumeJob: Job? = null
     private fun pauseMusicForVoice() {
@@ -170,7 +180,7 @@ object GeminiVoice {
                 _isListening.value = false
                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
-                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); return; return }
+                    if (requireWakeWord && wakeWordEnabled && wakeWords.none { spoken.lowercase().contains(it) }) { setStatus(""); if (wakeWordEnabled && passiveWakeMode) scope.launch { delay(250); if (wakeWordEnabled && passiveWakeMode) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, true) } }; return }
                     val hadWake = wakeWords.any { spoken.lowercase().contains(it) }; val clean = wakeWords.fold(spoken) { a, w -> a.replace(w, "", ignoreCase = true) }.trim(); if (requireWakeWord && wakeWordEnabled && hadWake && clean.isEmpty()) { pauseMusicForVoice(); setStatus("Ich höre..."); Speech.say(appCtx, "Ja?"); scope.launch { delay(1100); if (wakeWordEnabled) Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, false) } }; return }; val cmd = clean.ifEmpty { spoken }; if (requireWakeWord && wakeWordEnabled && hadWake) pauseMusicForVoice()
                     setStatus(spoken)
                     if (!handleDirectCommand(appCtx, cmd)) askGemini(appCtx, cmd) else resumeMusicAfterVoice()
@@ -225,9 +235,7 @@ object GeminiVoice {
     fun setWakeWordEnabled(context: Context, enabled: Boolean) {
         wakeWordEnabled = enabled
         passiveWakeMode = enabled
-        if (!enabled) {
-            stopListening()
-        }
+        if (enabled) Handler(Looper.getMainLooper()).post { startListeningInternal(context.applicationContext, requireWakeWord = true) } else stopListening()
     }
 
     fun stopListening() {
