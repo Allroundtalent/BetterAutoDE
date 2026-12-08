@@ -198,12 +198,13 @@ object GeminiVoice {
             override fun onError(error: Int) {
                 if (error == 11 && !retryDone) {
                     retryDone = true
-                    setStatus("Verbinde Spracherkennung neu...")
+                    val busy = isAudioBusy(appCtx)
+                    if (!(wakeWordEnabled && passiveWakeMode && busy)) setStatus("Verbinde Spracherkennung neu...")
                     recognizer?.destroy()
                     recognizer = null
                     val keepWake = requireWakeWord
                     scope.launch {
-                        delay(250)
+                        delay(if (isAudioBusy(appCtx)) 4000L else 1500L)
                         if (wakeWordEnabled && (!keepWake || passiveWakeMode)) {
                             Handler(Looper.getMainLooper()).post { startListeningInternal(appCtx, requireWakeWord = keepWake) }
                         }
