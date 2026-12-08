@@ -41,6 +41,9 @@ fun VoiceOverlay(modifier: Modifier = Modifier) {
     val statusText by GeminiVoice.statusText.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var wakeOn by remember { mutableStateOf(GeminiVoice.wakeWordEnabled) }
+    androidx.compose.runtime.LaunchedEffect(isListening, statusText) {
+        wakeOn = GeminiVoice.wakeWordEnabled
+    }
     val visible = isListening || statusText.isNotBlank()
     val colors = LocalCarColors.current
     val shape = RoundedCornerShape(24.dp)

@@ -1,7 +1,6 @@
 package com.simoneluconi.betterauto.voice
 
 import android.content.Context
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
