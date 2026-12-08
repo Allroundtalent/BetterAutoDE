@@ -374,15 +374,18 @@ object NowPlaying {
                         .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY))
                 )
             }
-            // The system's key goes to the app that played last: only when that is surely this one
             if (wasLast) appContext.getSystemService(AudioManager::class.java)?.let { audio ->
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
             }
-            val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
-                ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            runCatching { appContext.startActivity(launchIntent) }
+            main.postDelayed({
+                val alreadyActive = sessionManager?.let { activeSessions(it) }?.any { it.packageName == packageName } == true
+                if (alreadyActive) return@postDelayed
+                val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
+                    ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                runCatching { appContext.startActivity(launchIntent) }
+            }, 600L)
         }
     }
 
