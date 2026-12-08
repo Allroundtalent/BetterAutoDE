@@ -355,8 +355,7 @@ object GeminiVoice {
                 return true
             }
             draft = Draft(w, t, wa, resolveWaDigits(context, w))
-            setStatus("An $w: $t. Senden oder abbrechen?", autoClearMs = 0L)
-            Speech.say(context, _statusText.value)
+            confirmSend(context)
             return true
         }
         draft?.let { d ->
