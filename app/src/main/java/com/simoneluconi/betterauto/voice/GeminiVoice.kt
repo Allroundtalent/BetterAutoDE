@@ -30,7 +30,7 @@ object GeminiVoice {
     private var recognizer: SpeechRecognizer? = null
     private var apiJob: Job? = null
     private var followUpJob: Job? = null
-    private data class Draft(val who: String, val body: String, val wa: String)
+    private data class Draft(val who: String, val body: String, val wa: String, val phoneDigits: String? = null)
     private var pendingWhatsAppRecipient: String? = null
     private var draft: Draft? = null
     private var followUpCount = 0
@@ -71,11 +71,19 @@ object GeminiVoice {
         draft = null
         followUpJob?.cancel()
         val ok = runCatching {
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, d.body)
-                setPackage(d.wa)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val num = waDigits(d.phoneDigits)
+            val intent = if (!num.isNullOrBlank()) {
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$num?text=${Uri.encode(d.body)}")).apply {
+                    setPackage(d.wa)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, d.body)
+                    setPackage(d.wa)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
             }
             context.startActivity(intent)
             true
@@ -320,7 +328,7 @@ object GeminiVoice {
                 setStatus("WhatsApp nicht verfügbar.")
                 return true
             }
-            draft = Draft(w, t, wa)
+            draft = Draft(w, t, wa, resolveWaDigits(context, w))
             setStatus("An $w: $t. Senden oder abbrechen?", autoClearMs = 0L)
             Speech.say(context, _statusText.value)
             return true
@@ -383,7 +391,7 @@ object GeminiVoice {
             val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             if (body.isEmpty() || wa == null) { setStatus("Fehlt."); return true }
-            draft = Draft(who, body, wa)
+            draft = Draft(who, body, wa, resolveWaDigits(context, who))
             val msg = "An $who: $body. Senden oder abbrechen?"
             setStatus(msg, autoClearMs = 0L); Speech.say(context, msg)
             followUpJob?.cancel(); val appCtx = context.applicationContext
@@ -514,6 +522,16 @@ object GeminiVoice {
 
 
     private data class GeminiAction(val action: String = "reply", val spoken: String = "", val recipient: String = "", val query: String = "", val text: String = "")
+    private fun waDigits(raw: String?): String? {
+        val d = raw?.filter(Char::isDigit).orEmpty()
+        return when { d.isEmpty() -> null; d.startsWith("00") -> d.drop(2); d.startsWith("0") -> "49" + d.drop(1); else -> d }
+    }
+    private fun resolveWaDigits(ctx: Context, who: String): String? {
+        val t = who.trim()
+        if (t.matches(Regex("^\\+?[0-9\\s\\-()/]{5,}$"))) return waDigits(t)
+        if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return null
+        return waDigits(lookupPhoneNumber(ctx, t))
+    }
     private fun findWhatsAppPackage(context: Context): String? = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg -> runCatching { context.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false) }
     private fun buildRuntimeContext(context: Context): String {
         val st = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
@@ -548,7 +566,7 @@ object GeminiVoice {
                 if (wa == null) { setStatus("WhatsApp fehlt."); Speech.say(context, "WhatsApp fehlt."); return }
                 if (w.isNotEmpty() && body.isEmpty()) { pendingWhatsAppRecipient = w; val m = act.spoken.ifBlank { "Was soll ich an $w schreiben?" }; setStatus(m, 0L); Speech.say(context, m); return }
                 if (w.isEmpty() || body.isEmpty()) { val m = act.spoken.ifBlank { "Empfänger oder Text fehlt." }; setStatus(m); Speech.say(context, m); return }
-                draft = Draft(w, body, wa); val m = act.spoken.ifBlank { "An $w: $body. Senden oder abbrechen?" }; setStatus(m, 0L); Speech.say(context, m)
+                draft = Draft(w, body, wa, resolveWaDigits(context, w)); val m = act.spoken.ifBlank { "An $w: $body. Senden oder abbrechen?" }; setStatus(m, 0L); Speech.say(context, m)
             }
             "navigate" -> {
                 val dest = normalizeNavDestination(context, act.query.ifBlank { act.text }).trimEnd('.', ',', '!', '?').trim()
