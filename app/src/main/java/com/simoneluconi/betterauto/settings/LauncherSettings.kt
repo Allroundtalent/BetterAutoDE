@@ -140,6 +140,21 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
     private val _preferredNavPackage = MutableStateFlow(prefs.getString(KEY_PREFERRED_NAV_PACKAGE, null))
     val preferredNavPackage: StateFlow<String?> = _preferredNavPackage
 
+    private val _homeAddress = MutableStateFlow(prefs.getString(KEY_HOME_ADDRESS, null))
+    val homeAddress: StateFlow<String?> = _homeAddress
+    fun setHomeAddress(value: String?) {
+        val v = value?.trim()?.takeIf { it.isNotEmpty() }
+        _homeAddress.value = v
+        prefs.edit { if (v == null) remove(KEY_HOME_ADDRESS) else putString(KEY_HOME_ADDRESS, v) }
+    }
+    private val _workAddress = MutableStateFlow(prefs.getString(KEY_WORK_ADDRESS, null))
+    val workAddress: StateFlow<String?> = _workAddress
+    fun setWorkAddress(value: String?) {
+        val v = value?.trim()?.takeIf { it.isNotEmpty() }
+        _workAddress.value = v
+        prefs.edit { if (v == null) remove(KEY_WORK_ADDRESS) else putString(KEY_WORK_ADDRESS, v) }
+    }
+
     fun setPreferredNavPackage(value: String?) {
         _preferredNavPackage.value = value
         prefs.edit { if (value == null) remove(KEY_PREFERRED_NAV_PACKAGE) else putString(KEY_PREFERRED_NAV_PACKAGE, value) }
@@ -603,6 +618,8 @@ class LauncherSettings private constructor(private val prefs: SharedPreferences)
         private const val KEY_CLOCK = "clock_style"
         private const val KEY_DATE = "date_style"
         private const val KEY_PREFERRED_NAV_PACKAGE = "preferred_nav_package"
+        private const val KEY_HOME_ADDRESS = "home_address"
+        private const val KEY_WORK_ADDRESS = "work_address"
         private const val KEY_UNITS = "unit_system"
         private const val KEY_TEMPERATURE = "temperature_unit"
         private const val KEY_VOICE_LANGUAGE = "voice_language"

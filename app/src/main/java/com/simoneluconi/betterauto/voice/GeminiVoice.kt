@@ -312,8 +312,8 @@ object GeminiVoice {
             _statusText.value = msg; Speech.say(context, msg); return true
         }
         NAV_COMMAND_REGEX.find(t)?.let { m ->
-            val dest = normalizeNavDestination(m.groupValues[1]).trimEnd('.', ',', '!', '?').trim()
-            if (dest.isEmpty()) { _statusText.value = "Kein Ziel erkannt."; return true }
+            val dest = normalizeNavDestination(context, m.groupValues[1]).trimEnd('.', ',', '!', '?').trim()
+            if (dest.isEmpty()) { val msg = if (m.groupValues[1].contains("arbeit", true) || m.groupValues[1].contains("hause", true)) "Keine Adresse für dieses Ziel hinterlegt." else "Kein Ziel erkannt."; _statusText.value = msg; Speech.say(context, msg); return true }
             val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
             val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -430,14 +430,12 @@ object GeminiVoice {
 private val NAV_COMMAND_REGEX = Regex("^(?:(?:bitte|mal|jetzt)\\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
 private val NAV_FILLER_REGEX = Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE)
 
-private fun normalizeNavDestination(raw: String): String {
-    val cleaned = raw
-        .replace(NAV_FILLER_REGEX, "")
-        .trim()
-        .trimEnd('.', ',', '!', '?')
+private fun normalizeNavDestination(context: Context, raw: String): String {
+    val cleaned = raw.replace(NAV_FILLER_REGEX, "").trim().trimEnd('.', ',', '!', '?')
+    val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
     return when (cleaned.lowercase().removePrefix("der ").removePrefix("die ").removePrefix("das ")) {
-        "arbeit" -> "Arbeit"
-        "zuhause", "hause" -> "Zuhause"
+        "arbeit" -> settings.workAddress.value.orEmpty()
+        "zuhause", "hause" -> settings.homeAddress.value.orEmpty()
         else -> cleaned
     }
 }

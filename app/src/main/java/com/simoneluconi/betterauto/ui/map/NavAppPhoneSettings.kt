@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -49,7 +51,29 @@ fun NavAppPhoneSettings() {
     val c = LocalContext.current
     val s = remember(c) { LauncherSettings.get(c) }
     val sel by s.preferredNavPackage.collectAsStateWithLifecycle()
-    NavList(c, sel, s::setPreferredNavPackage, Modifier.padding(16.dp))
+    val home by s.homeAddress.collectAsStateWithLifecycle()
+    val work by s.workAddress.collectAsStateWithLifecycle()
+    var homeInput by remember(home) { mutableStateOf(home.orEmpty()) }
+    var workInput by remember(work) { mutableStateOf(work.orEmpty()) }
+    val col = LocalCarColors.current
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CarLabel("Gespeicherte Ziele", 18.sp, col.text, weight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).background(col.surface, RoundedCornerShape(8.dp)).padding(10.dp)) {
+                if (homeInput.isEmpty()) { CarLabel("Zuhause (Adresse)", 15.sp, col.text2) }
+                BasicTextField(value = homeInput, onValueChange = { homeInput = it }, singleLine = true, textStyle = TextStyle(color = col.text, fontSize = 15.sp), modifier = Modifier.fillMaxWidth())
+            }
+            CarLabel("Speichern", 15.sp, col.text, weight = FontWeight.Bold, modifier = Modifier.background(col.surface, RoundedCornerShape(8.dp)).carClickable(RoundedCornerShape(8.dp), "Zuhause speichern") { s.setHomeAddress(homeInput) }.padding(horizontal = 12.dp, vertical = 10.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).background(col.surface, RoundedCornerShape(8.dp)).padding(10.dp)) {
+                if (workInput.isEmpty()) { CarLabel("Arbeit (Adresse)", 15.sp, col.text2) }
+                BasicTextField(value = workInput, onValueChange = { workInput = it }, singleLine = true, textStyle = TextStyle(color = col.text, fontSize = 15.sp), modifier = Modifier.fillMaxWidth())
+            }
+            CarLabel("Speichern", 15.sp, col.text, weight = FontWeight.Bold, modifier = Modifier.background(col.surface, RoundedCornerShape(8.dp)).carClickable(RoundedCornerShape(8.dp), "Arbeit speichern") { s.setWorkAddress(workInput) }.padding(horizontal = 12.dp, vertical = 10.dp))
+        }
+        NavList(c, sel, s::setPreferredNavPackage, Modifier)
+    }
 }
 
 @Composable
