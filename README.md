@@ -31,3 +31,25 @@ Deutsche Anpassung und Erweiterung des Car-Launchers **BetterAuto** (Kotlin & Je
 Den aktuellen Stand gibt es als APK direkt unter den Releases:
 `BetterAutoDE-v0.4.9.apk`
 
+## Aktuelle Änderungen & Extras (`wip-nav-cleanup` / `v0.4.11-wip`)
+
+- **Menü-Reihenfolge (`SettingsCatalog.kt`):** `SettingsCategory.NAVIGATION` (bevorzugte Navi-App) steht im Einstellungsmenü als eigener Punkt direkt unter **Musik** (`SettingsCategory.MUSIC`).
+- **Gemini & lokale Fahraktionen:** Allgemeine Fragen, Nachfragen, Unterhaltungen sowie Uhrzeit, Wetter und Kalender laufen über Gemini, während zeitkritische Fahraktionen (`still`/`stopp`, `nochmal`, `antworte ...`, `navigiere ...` inkl. `normalizeNavDestination` für Ziele wie `Arbeit` und `Zuhause` sowie `ruf ... an`) lokal bleiben.
+- **Benachrichtigungen & Sprachnachrichten:**
+  - `zIndex` schützt den `NotificationBanner` vor Überdeckung.
+  - Buttons für Vorlesen (`CarIcons.Play`) und Antworten (`CarIcons.Mic`) im Banner.
+  - Erkennung und Ansage von Sprachnachrichten sowie Audio-/Dauer-Hinweisen (`VoiceDurationRegex` nach den Imports) auch ohne reinen Text.
+- **Medien, Navi-Widget & Audio-Stabilität:**
+  - Sofortiger Platzhalter-`Track` beim Öffnen einer Musik-App und Bevorzugung der zuletzt benutzten App (`recentApps.firstOrNull()`) bei Session-Wechseln in `NowPlaying.kt`.
+  - **Fokus-Entprellung (`AudioSinkChannel`):** Verzögert `NowPlaying.pause()` bei Medien-Fokusverlust um `250 ms` und bricht ab, wenn der Fokus sofort zurückkehrt (`GAIN`).
+  - **Verzögertes Öffnen im `MapsWidget`:** Startet `PhoneAppDisplay.open(targetPkg)` nach `180 ms` Verzögerung mit Navi-App-Namen als Platzhalter bis zum ersten Karten-Frame.
+  - **Niedrigere Worker-Priorität (`PhoneAppDisplay`):** Der `phone-apps`-Single-Thread-Executor läuft mit `Thread.NORM_PRIORITY - 1`, um UI- und Audiopfad bei Display-Aktionen weniger zu stören.
+- **UI-Übergänge, Wetter & Build:**
+  - `AnimatedContent` in `LauncherRoot` und `SettingsScreen` verzichtet auf `scaleIn`; `rowFocus` ist mit `remember(categories)` an die Kategorien gebunden.
+  - Weawow (`com.weawow`) als Wetterquelle in `WeatherProviders.kt` ergänzt.
+  - Debug-APK-Builds mit `./gradlew assembleDebug --no-daemon` und Upload nach `v0.4.11-wip`.
+## WIP / Navigation & Voice (v0.4.11-wip)
+- Menüreihenfolge angepasst (`Bevorzugte Navi-App` direkt unter `Musik`).
+- `PhoneAppDisplay`-Worker-Priorität auf `Thread.NORM_PRIORITY` gesetzt und doppelte `MapsWidget`-Starts entfernt.
+- `GeminiVoice` prüft leere Ziele, nutzt ausgelagerte Regex-Konstanten, öffnet bei bevorzugter Navi-App zuerst `PhoneAppDisplay` + `Section.PHONE_APP` vor dem `ACTION_VIEW`-Intent und fängt `SpeechRecognizer`-Fehler `11` mit einem einmaligen Neuversuch ab.
+- Wake-Words um **Jarvis**, **Bohne**, **Mokka**, **Auto**, **Gemini** und **Assistent** (inkl. `hey`/`ok`-Varianten) erweitert.
