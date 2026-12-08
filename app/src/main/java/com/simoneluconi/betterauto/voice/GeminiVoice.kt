@@ -152,9 +152,10 @@ object GeminiVoice {
                     setStatus("Verbinde Spracherkennung neu...")
                     recognizer?.destroy()
                     recognizer = null
+                    val keepWake = requireWakeWord
                     scope.launch {
                         delay(250)
-                        if (_isListening.value) startListeningInternal(appCtx)
+                        if (_isListening.value) startListeningInternal(appCtx, requireWakeWord = keepWake)
                     }
                     return
                 }
@@ -185,14 +186,16 @@ object GeminiVoice {
 
     fun setWakeWordEnabled(context: Context, enabled: Boolean) {
         wakeWordEnabled = enabled
+        passiveWakeMode = enabled
         if (enabled) {
-            startListening(context)
+            startListeningInternal(context.applicationContext, requireWakeWord = true)
         } else {
             stopListening()
         }
     }
 
     fun stopListening() {
+        passiveWakeMode = false
         followUpJob?.cancel()
         _isListening.value = false
         recognizer?.stopListening()
