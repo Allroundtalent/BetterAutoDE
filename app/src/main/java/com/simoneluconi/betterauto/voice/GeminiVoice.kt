@@ -278,7 +278,7 @@ object GeminiVoice {
         }
 
 
-        Regex("^(?:schreib|schreibe|whatsapp|nachricht)\\\\s+(?:eine\\\\s+)?(?:whatsapp\\\\s+|nachricht\\\\s+)?an\\\\s+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:eine\s+)?(?:whatsapp\s+|nachricht\s+)?an\s+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             pendingWhatsAppRecipient = m.groupValues[1].trim().trimEnd('.', ',', '!', '?')
             val msg = "Was soll ich an ${pendingWhatsAppRecipient} schreiben?"
             _statusText.value = msg; Speech.say(context, msg)
@@ -286,14 +286,14 @@ object GeminiVoice {
             followUpJob = scope.launch { delay(2200L); if (!_isListening.value && pendingWhatsAppRecipient != null) startListening(appCtx) }
             return true
         }
-        Regex("^(?:antworte|antworten)(?:\\\\s+(?:ihm|ihr|zurück))?[:\\\\s]+(.+)$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:antworte|antworten)(?:\s+(?:ihm|ihr|zurück))?[:\s]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val body = m.groupValues[1].trim()
             val target = com.simoneluconi.betterauto.notifications.CarNotifications.lastReplyable.value
             val ok = target != null && body.isNotEmpty() && com.simoneluconi.betterauto.notifications.CarNotifications.reply(context, target, body)
             val msg = if (ok) "Antwort gesendet: $body" else "Keine Nachricht zum Antworten."
             _statusText.value = msg; Speech.say(context, msg); return true
         }
-        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\\s+(?:eine\\s+)?(?:whatsapp\\s+|nachricht\\s+)?(?:an\\s+)?(.+?)(?:\\s*:\\s*|\\s*,\\s*|\\s+dass\\s+)([^:]+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:eine\s+)?(?:whatsapp\s+|nachricht\s+)?(?:an\s+)?(.+?)(?:\s*:\s*|\s*,\s*|\s+dass\s+)([^:]+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             if (body.isEmpty() || wa == null) { _statusText.value = "Fehlt."; return true }
@@ -304,7 +304,7 @@ object GeminiVoice {
             followUpJob = scope.launch { delay(1800L); if (!_isListening.value && draft != null) startListening(appCtx) }
             return true
         }
-        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\\s+(?:an\\s+)?(.+?)[:\\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:an\s+)?(.+?)[:\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             val ok = body.isNotEmpty() && wa != null && runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
@@ -339,9 +339,9 @@ object GeminiVoice {
             }
             val msg = launchError ?: "Navigation nach $dest wird gestartet."; _statusText.value = msg; Speech.say(context, msg); return true
         }
-        Regex("^(?:ruf|rufe|anrufen|call)\\s+(.+?)(?:\\s+an)?$", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:ruf|rufe|anrufen|call)\s+(.+?)(?:\s+an)?$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val rawTarget = m.groupValues[1].trim()
-            val cleanNumber = rawTarget.replace(Regex("[\\s\\-/()]"), "")
+            val cleanNumber = rawTarget.replace(Regex("""[\s\-/()]"""), "")
             val phoneNumber = if (cleanNumber.matches(Regex("^\\+?[0-9]{3,}$"))) cleanNumber
             else {
                 if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
@@ -427,8 +427,8 @@ object GeminiVoice {
     }.getOrNull()
 
 
-private val NAV_COMMAND_REGEX = Regex("^(?:(?:bitte|mal|jetzt)\\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
-private val NAV_FILLER_REGEX = Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE)
+private val NAV_COMMAND_REGEX = Regex("""^(?:(?:bitte|mal|jetzt)\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\s+(?:nach|zu|zum|zur))?\s+(.+)$""", RegexOption.IGNORE_CASE)
+private val NAV_FILLER_REGEX = Regex("""^(?:bitte|mal)\s+|\s+(?:bitte|mal)$""", RegexOption.IGNORE_CASE)
 
 private fun normalizeNavDestination(context: Context, raw: String): String {
     val cleaned = raw.replace(NAV_FILLER_REGEX, "").trim().trimEnd('.', ',', '!', '?')
