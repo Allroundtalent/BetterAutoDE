@@ -242,5 +242,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/shared_files" />
         </provider>
-    </application>
+        <receiver
+        android:name=".voice.VoiceTriggerReceiver"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="com.simoneluconi.betterauto.action.START_VOICE" />
+        </intent-filter>
+    </receiver>
+</application>
 </manifest>

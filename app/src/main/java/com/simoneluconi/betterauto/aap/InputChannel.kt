@@ -68,7 +68,16 @@ class InputChannel(
                     KeyCode.KEYCODE_SECONDARY_BUTTON_VALUE -> KeyEvent.KEYCODE_BACK
                     else -> key.keycode
                 }
-                projection.dispatchKey(keycode, key.down, key.longpress)
+            projection.dispatchKey(keycode, key.down, key.longpress)
+            if (key.down && key.keycode == KeyEvent.KEYCODE_VOICE_ASSIST) {
+                val voiceIntent = android.content.Intent(
+                    projection.context,
+                    com.simoneluconi.betterauto.voice.VoiceTriggerReceiver::class.java
+                ).apply {
+                    action = com.simoneluconi.betterauto.voice.VoiceTriggerReceiver.ACTION_START_VOICE
+                }
+                projection.context.sendBroadcast(voiceIntent)
+            }
             }
         }
         if (report.hasRelativeEvent()) {
