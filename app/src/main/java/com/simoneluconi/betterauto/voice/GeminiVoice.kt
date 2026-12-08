@@ -406,10 +406,7 @@ object GeminiVoice {
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             if (body.isEmpty() || wa == null) { setStatus("Fehlt."); return true }
             draft = Draft(who, body, wa, resolveWaDigits(context, who))
-            val msg = "An $who: $body. Senden oder abbrechen?"
-            setStatus(msg, autoClearMs = 0L); Speech.say(context, msg)
-            followUpJob?.cancel(); val appCtx = context.applicationContext
-            followUpJob = scope.launch { delay(1800L); if (!_isListening.value && draft != null) startListening(appCtx) }
+            confirmSend(context)
             return true
         }
         Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:an\s+)?(.+?)[:\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
@@ -563,6 +560,7 @@ object GeminiVoice {
                 if (w.isNotEmpty() && body.isEmpty()) { pendingWhatsAppRecipient = w; val m = act.spoken.ifBlank { "Was soll ich an $w schreiben?" }; setStatus(m, 0L); Speech.say(context, m); return }
                 if (w.isEmpty() || body.isEmpty()) { val m = act.spoken.ifBlank { "Empfänger oder Text fehlt." }; setStatus(m); Speech.say(context, m); return }
                 draft = Draft(w, body, wa, resolveWaDigits(context, w)); val m = act.spoken.ifBlank { "An $w: $body. Senden oder abbrechen?" }; setStatus(m, 0L); Speech.say(context, m)
+                confirmSend(context)
             }
             "navigate" -> {
                 val dest = normalizeNavDestination(context, act.query.ifBlank { act.text }).trimEnd('.', ',', '!', '?').trim()
