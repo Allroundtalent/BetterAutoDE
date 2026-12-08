@@ -313,31 +313,35 @@ object GeminiVoice {
         }
         NAV_COMMAND_REGEX.find(t)?.let { m ->
             val dest = normalizeNavDestination(context, m.groupValues[1]).trimEnd('.', ',', '!', '?').trim()
-            if (dest.isEmpty()) { val msg = if (m.groupValues[1].contains("arbeit", true) || m.groupValues[1].contains("hause", true)) "Keine Adresse für dieses Ziel hinterlegt." else "Kein Ziel erkannt."; _statusText.value = msg; Speech.say(context, msg); return true }
+            if (dest.isEmpty()) {
+                val msg = if (m.groupValues[1].contains("arbeit", true) || m.groupValues[1].contains("hause", true)) "Keine Adresse für dieses Ziel hinterlegt." else "Kein Ziel erkannt."
+                _statusText.value = msg; Speech.say(context, msg); return true
+            }
             val settings = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
             val prefPkg = settings.preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            var launchError: String? = null
+            val baseIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
             if (prefPkg != null) {
-                runCatching { settings.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP); com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg) }
+                runCatching {
+                    settings.setSection(com.simoneluconi.betterauto.settings.Section.PHONE_APP)
+                    com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(prefPkg)
+                }
+                val startMsg = "Navigation nach $dest wird gestartet."
+                _statusText.value = startMsg; Speech.say(context, startMsg)
                 scope.launch {
                     delay(600)
-                    val r1 = runCatching { context.startActivity(Intent(intent).setPackage(prefPkg)) }
-                    if (r1.isFailure) {
-                        val r2 = runCatching { context.startActivity(intent) }
-                        if (r2.isFailure) {
-                            val err = "Navi-Start fehlgeschlagen: ${r2.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
-                            _statusText.value = err; Speech.say(context, err)
-                        }
+                    val r1 = runCatching { context.startActivity(Intent(baseIntent).setPackage(prefPkg)) }
+                    if (r1.isFailure && runCatching { context.startActivity(Intent(baseIntent)) }.isFailure) {
+                        val err = "Navi-Start fehlgeschlagen."
+                        _statusText.value = err; Speech.say(context, err)
                     }
                 }
-            } else {
-                val r = runCatching { context.startActivity(intent) }
-                if (r.isFailure) {
-                    launchError = "Navi-Start fehlgeschlagen: ${r.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
-                }
+                return true
             }
-            val msg = launchError ?: "Navigation nach $dest wird gestartet."; _statusText.value = msg; Speech.say(context, msg); return true
+
+            val r = runCatching { context.startActivity(baseIntent) }
+            val msg = if (r.isSuccess) "Navigation nach $dest wird gestartet." else "Navi-Start fehlgeschlagen: ${r.exceptionOrNull()?.javaClass?.simpleName ?: "Fehler"}"
+            _statusText.value = msg; Speech.say(context, msg); return true
         }
         Regex("""^(?:ruf|rufe|anrufen|call)\s+(.+?)(?:\s+an)?$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val rawTarget = m.groupValues[1].trim()
