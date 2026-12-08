@@ -286,7 +286,7 @@ private fun StartLastApp() {
     val context = LocalContext.current
     val colors = LocalCarColors.current
     val recent by LauncherSettings.get(context).recentApps.collectAsStateWithLifecycle()
-    val app = remember(recent.firstOrNull()) { recent.firstOrNull()?.let { MediaApps.info(context, it) } } ?: return
+    val app = remember(context, recent) { val m = MediaApps.installed(context).toSet(); recent.firstOrNull { it in m }?.let { MediaApps.info(context, it) } } ?: return
     val label = stringResource(R.string.music_play_app, app.label)
     Row(
         Modifier

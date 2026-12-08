@@ -184,15 +184,27 @@ object NowPlaying {
     }
 
     /** Call from the main thread; every acquire needs a matching [release]. */
+    private var autoStartJob: kotlinx.coroutines.Job? = null
     fun acquire(context: Context) {
         appContext = context.applicationContext
         users++
         if (users == 1 || !_hasAccess.value) start()
+        if (users == 1) {
+            autoStartJob?.cancel()
+            autoStartJob = scope.launch {
+                delay(900L)
+                if (users <= 0 || controller?.isPlaying == true) return@launch
+                val music = MediaApps.installed(appContext).toSet()
+                val pkg = _track.value?.packageName?.takeIf { it in music } ?: LauncherSettings.get(appContext).recentApps.value.firstOrNull { it in music } ?: return@launch
+                if (controller != null) controller?.play() else open(pkg)
+            }
+        }
     }
 
     fun release() {
         users = (users - 1).coerceAtLeast(0)
         if (users > 0) return
+        autoStartJob?.cancel(); autoStartJob = null
         sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener)
         sessionManager = null
         releaseStarter()
@@ -374,7 +386,7 @@ object NowPlaying {
     // holds it. Let go after 15 s, Symfonium closed its service at the next pause and the card lost the song
     private var starter: ListenableFuture<MediaBrowser>? = null
     private var starterPackage: String? = null
-    private const val STARTER_TIMEOUT_MS = 4_000L
+    private const val STARTER_TIMEOUT_MS = 1_500L
 
     private fun startThroughBrowser(packageName: String, done: (Boolean) -> Unit) {
         releaseStarter()

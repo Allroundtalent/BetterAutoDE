@@ -23,6 +23,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 object GeminiVoice {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -206,39 +207,18 @@ object GeminiVoice {
     fun askGemini(context: Context, prompt: String) {
         val appCtx = context.applicationContext
         val key = apiKey.trim()
-        if (key.isEmpty()) {
-            setStatus("Kein Gemini API-Key gesetzt.")
-            Speech.say(appCtx, "Kein Gemini API-Key gesetzt.")
-            return
-        }
-        followUpJob?.cancel()
-        apiJob?.cancel()
-        setStatus("Denke nach...")
-        history.add(Turn("user", prompt))
-        while (history.size > 10) history.removeAt(0)
+        if (key.isEmpty()) { setStatus("Kein Gemini API-Key gesetzt."); Speech.say(appCtx, "Kein Gemini API-Key gesetzt."); return }
+        followUpJob?.cancel(); apiJob?.cancel(); setStatus("Denke nach...")
+        val snap = buildRuntimeContext(appCtx)
+        history.add(Turn("user", prompt)); while (history.size > 10) history.removeAt(0)
         apiJob = scope.launch {
-            val reply = withContext(Dispatchers.IO) { requestGeminiHistory(key, model, history.toList()) }
-            setStatus(reply)
-            history.add(Turn("model", reply))
-            while (history.size > 10) history.removeAt(0)
-            Speech.say(appCtx, reply)
-            if (followUpEnabled && followUpCount < maxFollowUps) {
-                val waitMs = (reply.length * 65L).coerceIn(1500L, 12000L) + 500L
-                followUpJob = scope.launch {
-                    delay(waitMs)
-                    if (!_isListening.value && apiJob?.isActive != true) {
-                        followUpCount += 1
-                        startListening(appCtx)
-                    }
-                }
-            } else {
-                followUpCount = 0
-            }
+            val raw = withContext(Dispatchers.IO) { requestGeminiHistory(key, model, history.toList(), snap) }
+            val act = parseGeminiAction(raw)
+            history.add(Turn("model", act.spoken.ifBlank { raw })); while (history.size > 10) history.removeAt(0)
+            executeGeminiAction(appCtx, act, raw)
         }
     }
-
-
-    private fun requestGeminiHistory(key: String, modelName: String, turns: List<Turn>): String {
+    private fun requestGeminiHistory(key: String, modelName: String, turns: List<Turn>, runtimeContext: String): String {
         return try {
             val endpoint = "https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent?key=$key"
             val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -250,8 +230,9 @@ object GeminiVoice {
             }
             val arr = JSONArray()
             turns.forEach { t -> arr.put(JSONObject().apply { put("role", t.role); put("parts", JSONArray().put(JSONObject().put("text", t.text))) }) }
+            val sys = "Kurz im Auto. Antworte bevorzugt als reines JSON: {\"action\":\"reply|navigate|call|whatsapp_draft|reply_last|confirm_send|cancel|weather|calendar|repeat|stop\",\"spoken\":\"\",\"recipient\":\"\",\"query\":\"\",\"text\":\"\"}. $runtimeContext"
             val body = JSONObject().apply {
-                put("systemInstruction", JSONObject().apply { put("parts", JSONArray().put(JSONObject().put("text", "Antworte kurz, klar und direkt für den Einsatz im Auto."))) })
+                put("systemInstruction", JSONObject().apply { put("parts", JSONArray().put(JSONObject().put("text", sys))) })
                 put("contents", arr)
             }.toString()
             conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
@@ -503,6 +484,70 @@ object GeminiVoice {
         context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$nameQuery%"), null)?.use { if (it.moveToFirst()) it.getString(0)?.trim() else null }
     }.getOrNull()
 
+
+    private data class GeminiAction(val action: String = "reply", val spoken: String = "", val recipient: String = "", val query: String = "", val text: String = "")
+    private fun findWhatsAppPackage(context: Context): String? = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { pkg -> runCatching { context.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false) }
+    private fun buildRuntimeContext(context: Context): String {
+        val st = com.simoneluconi.betterauto.settings.LauncherSettings.get(context)
+        val lr = com.simoneluconi.betterauto.notifications.CarNotifications.lastReplyable.value
+        val rInfo = lr?.let { "${it.title} (${it.appLabel}):${it.messages.lastOrNull()?.text.orEmpty().take(120)}" } ?: "keine"
+        return "Kontext: Zuhause=${st.homeAddress.value.orEmpty().ifBlank { "nein" }}; Arbeit=${st.workAddress.value.orEmpty().ifBlank { "nein" }}; LetzteAntwort=$rInfo; Entwurf=${draft?.let { "${it.who}:${it.body}" } ?: "nein"}; Empfaenger=${pendingWhatsAppRecipient ?: "nein"}; WA=${findWhatsAppPackage(context) != null}."
+    }
+    private fun parseGeminiAction(raw: String): GeminiAction {
+        val c = raw.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val a = c.indexOf('{'); val b = c.lastIndexOf('}')
+        if (a >= 0 && b > a) runCatching {
+            val o = JSONObject(c.substring(a, b + 1))
+            return GeminiAction(o.optString("action", "reply").trim().lowercase(Locale.ROOT).ifEmpty { "reply" }, o.optString("spoken", "").trim(), o.optString("recipient", "").trim(), o.optString("query", "").trim(), o.optString("text", "").trim())
+        }
+        return GeminiAction("reply", raw.trim())
+    }
+
+    private suspend fun executeGeminiAction(context: Context, act: GeminiAction, raw: String) {
+        when (act.action) {
+            "stop" -> { followUpJob?.cancel(); apiJob?.cancel(); Speech.stop(); setStatus(act.spoken.ifBlank { "Ruhe." }) }
+            "repeat" -> { val ok = Speech.repeatLast(context); val m = if (ok) act.spoken.ifBlank { "Wiederhole." } else "Keine vorherige Ansage."; setStatus(m); if (!ok) Speech.say(context, m) }
+            "confirm_send" -> { if (draft != null) confirmSend(context) else { val m = act.spoken.ifBlank { "Kein Entwurf." }; setStatus(m); Speech.say(context, m) } }
+            "cancel" -> { pendingWhatsAppRecipient = null; if (draft != null) cancelSend(context) else { val m = act.spoken.ifBlank { "Abgebrochen." }; setStatus(m); Speech.say(context, m) } }
+            "reply_last" -> {
+                val body = act.text.ifBlank { act.query }.trim()
+                val t = com.simoneluconi.betterauto.notifications.CarNotifications.lastReplyable.value
+                val ok = t != null && body.isNotEmpty() && com.simoneluconi.betterauto.notifications.CarNotifications.reply(context, t, body)
+                val m = if (ok) act.spoken.ifBlank { "Antwort gesendet." } else "Antwort nicht möglich."; setStatus(m); Speech.say(context, m)
+            }
+            "whatsapp_draft" -> {
+                val w = act.recipient.trim(); val body = act.text.trim(); val wa = findWhatsAppPackage(context)
+                if (wa == null) { setStatus("WhatsApp fehlt."); Speech.say(context, "WhatsApp fehlt."); return }
+                if (w.isNotEmpty() && body.isEmpty()) { pendingWhatsAppRecipient = w; val m = act.spoken.ifBlank { "Was soll ich an $w schreiben?" }; setStatus(m, 0L); Speech.say(context, m); return }
+                if (w.isEmpty() || body.isEmpty()) { val m = act.spoken.ifBlank { "Empfänger oder Text fehlt." }; setStatus(m); Speech.say(context, m); return }
+                draft = Draft(w, body, wa); val m = act.spoken.ifBlank { "An $w: $body. Senden oder abbrechen?" }; setStatus(m, 0L); Speech.say(context, m)
+            }
+            "navigate" -> {
+                val dest = normalizeNavDestination(context, act.query.ifBlank { act.text }).trimEnd('.', ',', '!', '?').trim()
+                if (dest.isEmpty()) { val m = act.spoken.ifBlank { "Kein Ziel erkannt." }; setStatus(m); Speech.say(context, m); return }
+                val pkg = com.simoneluconi.betterauto.settings.LauncherSettings.get(context).preferredNavPackage.value?.trim()?.takeIf { it.isNotEmpty() }
+                val uri = if (pkg == "com.google.android.apps.maps") Uri.parse("google.navigation:q=" + Uri.encode(dest)) else Uri.parse("geo:0,0?q=" + Uri.encode(dest))
+                val base = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val ok = if (pkg != null) { runCatching { com.simoneluconi.betterauto.projection.PhoneAppDisplay.open(pkg) }; runCatching { context.startActivity(Intent(base).setPackage(pkg)) }.isSuccess || runCatching { context.startActivity(Intent(base)) }.isSuccess } else runCatching { context.startActivity(base) }.isSuccess
+                val m = if (ok) act.spoken.ifBlank { "Navigation nach $dest wird gestartet." } else "Navi-Start fehlgeschlagen."; setStatus(m); Speech.say(context, m)
+            }
+            "call" -> {
+                val target = act.recipient.ifBlank { act.query }.trim()
+                val clean = target.replace(Regex("""^\+?[0-9]{3,}$"""), "")
+                val num = if (clean.matches(Regex("""^\+?[0-9]{3,}$"""))) clean else {
+                    if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) { setStatus("Kontaktberechtigung fehlt."); Speech.say(context, "Kontaktberechtigung fehlt."); return }
+                    lookupPhoneNumber(context, target)
+                }
+                if (num.isNullOrBlank()) { val m = act.spoken.ifBlank { "Kein Kontakt für $target." }; setStatus(m); Speech.say(context, m); return }
+                if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) { setStatus("Anrufberechtigung fehlt."); Speech.say(context, "Anrufberechtigung fehlt."); return }
+                val ok = runCatching { context.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:$num")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+                val m = if (ok) act.spoken.ifBlank { "Rufe $target an." } else "Anruf fehlgeschlagen."; setStatus(m); Speech.say(context, m)
+            }
+            "weather" -> { val sum = withContext(Dispatchers.IO) { fetchWeatherSummary(context) }; val m = if (act.spoken.isNotBlank()) "${act.spoken} $sum" else sum; setStatus(m); Speech.say(context, m) }
+            "calendar" -> { val sum = fetchNextEventSummary(context); val m = if (act.spoken.isNotBlank()) "${act.spoken} $sum" else sum; setStatus(m); Speech.say(context, m) }
+            else -> { val r = act.spoken.ifBlank { raw }.trim(); setStatus(r); Speech.say(context, r) }
+        }
+    }
 
 private val NAV_COMMAND_REGEX = Regex("""^(?:(?:bitte|mal|jetzt)\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\s+(?:nach|zu|zum|zur))?\s+(.+)$""", RegexOption.IGNORE_CASE)
 private val NAV_FILLER_REGEX = Regex("""^(?:bitte|mal)\s+|\s+(?:bitte|mal)$""", RegexOption.IGNORE_CASE)
