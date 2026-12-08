@@ -30,6 +30,7 @@ object GeminiVoice {
     private var apiJob: Job? = null
     private var followUpJob: Job? = null
     private data class Draft(val who: String, val body: String, val wa: String)
+    private var pendingWhatsAppRecipient: String? = null
     private var draft: Draft? = null
     private var followUpCount = 0
     private data class Turn(val role: String, val text: String)
@@ -244,7 +245,9 @@ object GeminiVoice {
     }
 
     private fun handleDirectCommand(context: Context, text: String): Boolean {
+        _statusText.value = "Dir: ${text.trim()}"
         val t = text.trim()
+        pendingWhatsAppRecipient?.let { w -> pendingWhatsAppRecipient = null; val wa = listOf("com.whatsapp","com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it,0); true }.getOrDefault(false) } ?: return true.also { _statusText.value = "WhatsApp nicht verfügbar." }; draft = Draft(w, t, wa); _statusText.value = "An $w: $t. Senden oder abbrechen?"; Speech.say(context, _statusText.value); return true }
         draft?.let { d ->
             if (t.matches(Regex("^(?:senden|absenden|ja|ok)$", RegexOption.IGNORE_CASE))) {
                 draft = null; followUpJob?.cancel()
@@ -282,7 +285,7 @@ object GeminiVoice {
             val msg = if (ok) "Antwort gesendet: $body" else "Keine Nachricht zum Antworten."
             _statusText.value = msg; Speech.say(context, msg); return true
         }
-        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:eine\s+)?(?:whatsapp\s+|nachricht\s+)?(?:an\s+)?(.+?)(?:\s*:\s*|\s*,\s*|\s+dass\s+)([^:]+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\\s+(?:eine\\s+)?(?:whatsapp\\s+|nachricht\\s+)?(?:an\\s+)?(.+?)(?:\\s*:\\s*|\\s*,\\s*|\\s+dass\\s+)([^:]+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             if (body.isEmpty() || wa == null) { _statusText.value = "Fehlt."; return true }
@@ -293,7 +296,7 @@ object GeminiVoice {
             followUpJob = scope.launch { delay(1800L); if (!_isListening.value && draft != null) startListening(appCtx) }
             return true
         }
-        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\s+(?:an\s+)?(.+?)[:\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
+        Regex("""^(?:schreib|schreibe|whatsapp|nachricht)\\s+(?:an\\s+)?(.+?)[:\\s,]+(.+)$""", RegexOption.IGNORE_CASE).find(t)?.let { m ->
             val who = m.groupValues[1].trim(); val body = m.groupValues[2].trim()
             val wa = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull { runCatching { context.packageManager.getPackageInfo(it, 0); true }.getOrDefault(false) }
             val ok = body.isNotEmpty() && wa != null && runCatching { context.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, body).setPackage(wa).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
@@ -416,7 +419,7 @@ object GeminiVoice {
     }.getOrNull()
 
 
-private val NAV_COMMAND_REGEX = Regex("^(?:navigiere|navigier|route|bring mich|fahr|fahre)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
+private val NAV_COMMAND_REGEX = Regex("^(?:(?:bitte|mal|jetzt)\\s+)*(?:navigiere|navigieren|navigier|route|bring mich|fahr|fahren|fahre)(?:\\s+(?:nach|zu|zum|zur))?\\s+(.+)$", RegexOption.IGNORE_CASE)
 private val NAV_FILLER_REGEX = Regex("^(?:bitte|mal)\\s+|\\s+(?:bitte|mal)$", RegexOption.IGNORE_CASE)
 
 private fun normalizeNavDestination(raw: String): String {
