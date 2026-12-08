@@ -360,12 +360,23 @@ object NowPlaying {
         val active = sessionManager?.let { activeSessions(it) }?.firstOrNull { it.packageName == packageName }
         if (active != null) {
             attach(active)
-            return
         }
+        val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        val launched = runCatching {
+            appContext.startActivity(launchIntent)
+            true
+        }.onFailure { err ->
+            EventLog.log("Now playing: startActivity failed for $packageName: ${err.message}")
+        }.getOrDefault(false)
+
+        if (active != null && launched) return
+
         // Its session, once it shows up, is followed and played by the controller that connects to it
         resumeAskedAt = SystemClock.elapsedRealtime()
         startThroughBrowser(packageName) { started ->
-            if (started) return@startThroughBrowser
+            if (started || launched) return@startThroughBrowser
             EventLog.log("Now playing: $packageName not started through its media browser, sending it the play key${if (wasLast) " (and the system's)" else ""}")
             for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
                 appContext.sendBroadcast(
@@ -378,14 +389,6 @@ object NowPlaying {
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY))
                 audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY))
             }
-            main.postDelayed({
-                val alreadyActive = sessionManager?.let { activeSessions(it) }?.any { it.packageName == packageName } == true
-                if (alreadyActive) return@postDelayed
-                val launchIntent = appContext.packageManager.getLaunchIntentForPackage(packageName)
-                    ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-                runCatching { appContext.startActivity(launchIntent) }
-            }, 600L)
         }
     }
 
