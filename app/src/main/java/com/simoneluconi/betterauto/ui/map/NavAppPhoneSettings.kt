@@ -58,6 +58,11 @@ fun NavAppPhoneSettings() {
     val col = LocalCarColors.current
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CarLabel("Gespeicherte Ziele", 18.sp, col.text, weight = FontWeight.Bold)
+        CarLabel(
+            "Format: Stra\u00dfe Nr., PLZ Ort (z. B. Musterstra\u00dfe 12, 37247 Gro\u00dfalmerode) \u2013 f\u00fcr \u201efahr nach hause\u201c und \u201efahr zur arbeit\u201c.",
+            12.sp,
+            col.text2
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).background(col.surface, RoundedCornerShape(8.dp)).padding(10.dp)) {
                 if (homeInput.isEmpty()) { CarLabel("Zuhause (Adresse)", 15.sp, col.text2) }
@@ -108,7 +113,7 @@ private fun NavList(c: Context, sel: String?, onPick: (String?) -> Unit, m: Modi
     Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             CarLabel(
-                "Installierte Navi-Apps",
+                "Standard-Navi-App",
                 14.sp,
                 col.text2,
                 weight = FontWeight.SemiBold,
